@@ -2,9 +2,7 @@
   "last_seen_gid": "1850460853003629",
   "last_seen_title": "Helldivers 2 Releases Helldrivers: an all-new Essential Warbond",
   "last_seen_date": 1796134692,
-  "processed_gid": "1846018067943957",
-  "pending": [
-    "1850460853003629"
-  ],
+  "processed_gid": "1850460853003629",
+  "pending": [],
   "_note": "patch_watch.py appends every newly seen patch gid to `pending` and writes its notes to sync/patches/. The data-sync PR for those patches removes them from `pending` and sets processed_gid to the newest one handled."
 }
