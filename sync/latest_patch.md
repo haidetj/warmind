@@ -1,11 +1,47 @@
-# Line Up the Perfect Shot with the Scope of Authority Premium Warbond!
+# Helldivers 2 Releases Helldrivers: an all-new Essential Warbond
 
-- Steam post: https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846018067943957
-- gid: `1846018067943957`
+- Steam post: https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1850460853003629
+- gid: `1850460853003629`
 
 ---
 
-Picture this: A chilly autumn breeze ripples through the forest as a battalion of Automatons amble towards an outpost. They move together like cogs in a larger wheel, chanting in their electric tongues as they march, when a peal of thunder breaks their mechanical trance.But it’s not thunder. It’s you, Helldiver– Liberty’s sharpest shooter taking aim from inside the tree line, busting them down to bolts and puddles of bubbling oil.
-On October 20, the Ministry of Defense will authorize deployment of the Scope of Authority Premium Warbond* - the next leap forward in long-range and clandestine combat solutions to guarantee your squad never misses the mark.Weapons & StratagemsThe best sniper knows the balance of stability and power is a delicate one, and a primary sniper rifle that can balance both is a tall order. After extensive research and trials in the Ministry of Defense, they have developed an elegant solution: The R-40 Sightliner bolt-action sniper rifle. Your trusty sidekick with the eagle eyes, the Sightliner can provide powerful armor piercing rounds and long-range precision.The perfect companion to the exactitude of a sniper rifle primary is something that can provide that same steadfastness with the speed and versatility of a pistol. That brings us to the purpose-built P-44 Mist, a one-handed machine pistol designed for a compact carry. If the enemy closes in on you, carve a path out with the help of the P-44!As we have faced larger and more heavily-armored foes, we have responded by making a more powerful and armor-penetrating, backpack-fed, colossal anti-materiel rifle featuring assisted reload: the AMW-20 Apex. The Apex is far from subtle, but there is not much in the galaxy that could survive an assault from it.For the advanced tech-loving teams, there is a new entry to the LAS series of energy weapons: the LAS-44 Nova! This sleek rifle has the luxury of infinite ammo provided by weapons of its type, but it fires a high-precision non-explosive thermal projectile after a short charge cycle. A new optimization routine designed specifically for better cooldown performance means your rifle will be firing longer after all targets have been eliminated.When thrown, the G-11 Caltrops scatters a wide field of proximity-detonated submunitions that slow and stun foes, making them easier to get in your sights.Armors, passive, and moreLong distance shooters know better than anyone how much time you spend in the cover of nature to get your shot. That’s why the SS-33 Mimetic Marshal light armor is inspired by old-fashioned ghillie suits without sacrificing on modern tactical polish. Utilizing state-of-the-art light-diffusing netting and adaptive fiber technology, the Mimetic Marshall, and the coordinating Mimetic Mesh cape and player card, will let you blend into your surroundings while keeping you light enough on your feet to move in on your mark.If your tactical approach mixes in more forward marching than camping in the bushes, the SS-15 Focal Point medium armor can round out the edges of your loadout with integrated adaptive camouflage and cutting-edge optics in a stylish asymmetrical visor. The Focal Point armor looks best paired with the Boundary Banner cape and player card.No matter which one you choose for the job, both armors are equipped with the Stationary Shroud passive, which reduces weapon sway and detection range by mimicking foliage concealment while in the crouched or prone position. Crouch down and watch as your Helldiver disappears into the wilderness around you: the perfect cover.Along with the impressive stratagems, weapons, and armors, you’ll also get the Manual Ballistic Projection emote and a new title to claim to demonstrate your prowess as a distance shooter: Longshot. Helldivers, your scope of authority has just been widened – time to set your sights on enemies of Managed Democracy once and for all. The Scope of Authority Premium Warbond launches October 20!
+Introducing the Essential Warbond
 
-*Requires base game, Super Credits and game progression to unlock.
+Helldivers, this Warbond looks a little different than you have seen before. We wanted to explore a highly focused, compact, just-as-bombastic selection of weapons, armor, and items wrapped up to unlock across two pages rather than three. And we’re excited to share what we’ve come up with. Introducing the newly named "Essential Warbond". Notably, for this compact offering, the Essential Warbond is 700 Super Credits rather than the 1000 Super Credits for a Premium Warbond.
+
+Currently this is planned to be a one-off, we want to get your feedback if this is something you, the players, are interested in having more of in future; let us know on socials or Discord:discord.gg/helldiversfacebook.com/helldivers2x.com/helldivers2instagram.com/helldivers2game/
+
+We'll still be offering both Premium and Legendary Warbonds and the latter may be coming a bit sooner than you think...
+
+Without further ado, to get us off the starting line, we’re introducing Essential Warbond Helldrivers launching December 8.
+Freedom Has No Speed LimitCitizens, the front lines have grown longer. The distances between objectives have grown more distant. And the enemies of Managed Democracy have grown bolder, believing that a Helldiver on foot is a Helldiver who can be outrun. They are wrong.
+
+The Helldrivers Essential Warbond equips you for life behind the wheel of Fast Recon Vehicles (FRVs) with armor rated for high-speed impacts, capes that celebrate forward momentum, and a set of brand-new FRV Support Boosters that turn every convoy into a rolling instrument of liberation. This concentrated Warbond of high-octane gear is lean, mean, and a cost-efficient choice for driving Managed Democracy to the furthest corners of the galaxy.
+
+Buckle up. Liberty is waiting at the finish line.
+FRV Support Boosters: Your Convoy, Upgraded Three new boosters each bring a bespoke FRV variant to the battlefield so your squad can roll out in the configuration the mission demands. By picking any of these boosters, the shared Stratagem will become available for your full squad akin to the resupply Stratagem. Bring all three for maximum speed!FRV Support: M102 Gunner. An FRV kitted out for firepower. Keep the M102 turret hot while the driver keeps the wheels turning. FRV Support: Incinerator FRV. An FRV fitted with a flamer. Some roads are best cleared by fire. FRV Support: Supply FRV. An FRV loaded with supplies. Liberation runs on ammunition, and ammunition runs on logistics. 
+Weapons: Heat and Swarm
+
+LAS-22 Shear (Primary) The LAS-22 Shear is a high-torque laser rifle that fires a continuous beam of thermal energy. Most laser weapons punish you for overheating. The Shear rewards it.
+
+Push the weapon past its limit and it releases a massive, explosive energy burst before you swap in a fresh heat sink. Hold the trigger, watch the gauge climb, and decide exactly where that final burst of Managed Democracy lands.
+BE-3 Hive (Throwable)
+The BE-3 Hive is a micro-missile grenade. Pull the pin, toss it into the crowd, and let a swarm of tiny guided munitions sort out the details. Perfect for clearing a roadblock without leaving the driver's seat for long.  Armor: Built for the Crash
+Both new armors carry the brand-new Kinetic Displacement Mitigation passive, engineered for Helldivers whose journeys end abruptly. 
+New Armor Passive: Kinetic Displacement Mitigation (KDM)  30% resistance to impact damage 50% fire resistance 50% resistance to limb injury Rollovers, explosions, and the occasional burning wreck are now considerably more survivable. Super Earth's insurance division thanks you.
+
+KDM-763 Pacesetter (Light)
+Streamlined for maximum velocity, the Pacesetter was inspired by long-distance couriers who put the delivery of ballots ahead of their own safety. Its reinforced joints are built to survive the violent transition from high-speed travel to an abrupt, unplanned stop.
+KDM-73 Dragoon (Medium)
+The Dragoon is standard issue for the rapid-response enforcement wings of the Ministry of Prosperity. It provides the structural integrity needed for aggressive pursuit and the forceful redirection of traffic, whether that traffic is civilian, military, dissident or hostile.
+Capes and Player Cards: Dressed to Win
+Each cape ships with a matching player card so your banner can carry the same colors as your back.
+
+Vector of Victory
+A symbol of the constant, forward-moving force of Managed Democracy. This cape honors those who understand that in the race for Freedom there are no brakes, only degrees of momentum.
+Podium of Prosperity
+A vibrant, high-visibility pattern that signals the inevitable victory of the Federation. The road to Liberty is paved with sacrifice, but the podium at the end is reserved for Super Earth.
+Earn the Title: Helldriver
+Unlock the new player title and wear it with pride: Helldriver. Its emblem, a yellow shield with a skull set in a steering wheel, tells every squadmate exactly who they should witness behind the wheel.
+
+Get ready to start your engines and we will see you on the road on December 8 for the next Major Update plus the new Essential Warbond, Helldrivers.
