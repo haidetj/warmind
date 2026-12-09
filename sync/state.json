@@ -1,11 +1,14 @@
 {
-  "last_seen_gid": "1850460853005216",
-  "last_seen_title": "Arrowhead are trying out a new type of \"Essential\" Warbond in Helldivers 2 that isn't as essential as its name suggests, but it is cheaper than normal at least",
-  "last_seen_date": 1796160340,
+  "last_seen_gid": "1851095567591610",
+  "last_seen_title": "Arrowhead Game Studios \u043f\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u0438\u043b\u0430 \u043d\u0430\u0431\u043e\u0440 Instruments of Divine Liberation Warbond \u0434\u043b\u044f Helldivers 2",
+  "last_seen_date": 1796741393,
   "processed_gid": "1846018067943957",
   "pending": [
     "1850460853003629",
-    "1850460853005216"
+    "1850460853005216",
+    "1851095567592773",
+    "1851095567591192",
+    "1851095567591610"
   ],
   "_note": "patch_watch.py appends every newly seen patch gid to `pending` and writes its notes to sync/patches/. The data-sync PR for those patches removes them from `pending` and sets processed_gid to the newest one handled."
 }
