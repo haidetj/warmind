@@ -1,6 +1,6 @@
 {
  "source": "https://helldivers.wiki.gg",
- "fetched": "2026-11-13",
+ "fetched": "2026-12-09",
  "items": [
   {
    "title": "A-35 Recon",
@@ -727,6 +727,26 @@
    "image": "{{PAGENAME}} Armor Render.png"
   },
   {
+   "title": "KDM-73 Dragoon",
+   "template": "Infobox Armor",
+   "type": "Medium",
+   "passive": "Kinetic Displacement Mitigation",
+   "source": "Helldrivers",
+   "armor": "100",
+   "speed": "500",
+   "image": "{{PAGENAME}} Armor Render.png"
+  },
+  {
+   "title": "KDM-763 Pacesetter",
+   "template": "Infobox Armor",
+   "type": "Light",
+   "passive": "Kinetic Displacement Mitigation",
+   "source": "Helldrivers",
+   "armor": "50",
+   "speed": "550",
+   "image": "{{PAGENAME}} Armor Render.png"
+  },
+  {
    "title": "O-2 Heavy Operator",
    "template": "Infobox Armor",
    "type": "Heavy",
@@ -782,6 +802,26 @@
    "type": "Light",
    "passive": "Peak Physique",
    "source": "Viper Commandos Page 1",
+   "armor": "50",
+   "speed": "550",
+   "image": "{{PAGENAME}} Armor Render.png"
+  },
+  {
+   "title": "PS-01 Interplanetary Soldier",
+   "template": "Infobox Armor",
+   "type": "Medium",
+   "passive": "Personal Shield",
+   "source": "Desert Legionnaires",
+   "armor": "100",
+   "speed": "500",
+   "image": "{{PAGENAME}} Armor Render.png"
+  },
+  {
+   "title": "PS-26 Death Commando",
+   "template": "Infobox Armor",
+   "type": "Light",
+   "passive": "Personal Shield",
+   "source": "Desert Legionnaires",
    "armor": "50",
    "speed": "550",
    "image": "{{PAGENAME}} Armor Render.png"
@@ -1172,6 +1212,27 @@
    "image": "Expert Extraction Pilot Booster Icon.svg"
   },
   {
+   "title": "FRV Support: Gunner",
+   "template": "Infobox Booster",
+   "source": "Helldrivers Essential Page 1",
+   "description": "Grants ?? free uses of the M-102 Gunner FRV Stratagem per mission.",
+   "image": "FRV_Support_Gunner_Booster_Icon.svg"
+  },
+  {
+   "title": "FRV Support: Incinerator",
+   "template": "Infobox Booster",
+   "source": "Helldrivers Essential Page ??",
+   "description": "Grants ?? free uses of the M-104 Incinerator FRV Stratagem per mission.",
+   "image": "FRV Support Incinerator Booster Icon.svg"
+  },
+  {
+   "title": "FRV Support: Supply",
+   "template": "Infobox Booster",
+   "source": "Helldrivers Essential Page ??",
+   "description": "Grants ?? free uses of the M-103 Supply FRV Stratagem per mission.",
+   "image": "FRV Support Supply Booster Icon.svg"
+  },
+  {
    "title": "Firebomb Hellpods",
    "template": "Infobox Booster",
    "source": "Freedom's Flame Page 3",
@@ -1482,6 +1543,15 @@
    "image": "Portable Hellbomb Stratagem Icon Background.svg"
   },
   {
+   "title": "BOM-30 Stone Burner",
+   "template": "Infobox Stratagem",
+   "source": "Desert Legionnaires",
+   "stratagem_type": "Support Weapon",
+   "traits": "Hellpod {{*}} Explosive",
+   "permit_type": "Supply",
+   "image": "Support Weapon Stratagem Fallback Icon.svg"
+  },
+  {
    "title": "Call In Super Destroyer",
    "template": "Infobox Stratagem",
    "stratagem_type": "Ship",
@@ -1626,7 +1696,7 @@
   {
    "title": "Eagle Gas Airstrike",
    "template": "Infobox Stratagem",
-   "source": "Counterdissident Hammer",
+   "source": "Hangar",
    "stratagem_type": "Eagle",
    "traits": "Explosive {{*}} Eagle {{*}} Caustic",
    "base_cooldown": "15s",
@@ -1730,7 +1800,7 @@
   {
    "title": "M-103 Supply FRV",
    "template": "Infobox Stratagem",
-   "source": "Hanger",
+   "source": "Hangar",
    "stratagem_type": "Vehicle",
    "traits": "Vehicle {{*}} Medium Armor Penetrating",
    "base_cooldown": "480s",
@@ -1740,7 +1810,7 @@
   {
    "title": "M-104 Incinerator FRV",
    "template": "Infobox Stratagem",
-   "source": "N/A",
+   "source": "Serene Guardian Campaign",
    "stratagem_type": "Vehicle",
    "traits": "Vehicle {{*}} Incendiary",
    "base_cooldown": "480s",
@@ -2249,6 +2319,17 @@
    "dps": "450"
   },
   {
+   "title": "DI-2 Shield Piercer",
+   "template": "Infobox Support Weapon",
+   "source": "Desert Legionnaires",
+   "weapon_category": "Support Weapons",
+   "stratagem_type": "Support Weapon",
+   "traits": "Support Weapon {{*}} Guided",
+   "permit_type": "Supply",
+   "stratagem_image": "Support Weapon Stratagem Fallback Icon.svg",
+   "weapon_image": "DI-2 Shield Piercer Support Render.png"
+  },
+  {
    "title": "EAT-17 Expendable Anti-Tank",
    "template": "Infobox Support Weapon",
    "source": "Patriotic Administration Center",
@@ -2289,7 +2370,7 @@
    "weapon_type": "Incendiary",
    "stratagem_type": "Support Weapon",
    "traits": "Support Weapon {{*}} Incendiary {{*}} Expendable",
-   "base_cooldown": "140s",
+   "base_cooldown": "100s",
    "penetration": "AP (Bomblets)",
    "permit_type": "Supply",
    "stratagem_image": "Expendable Napalm Stratagem Icon Background.svg",
@@ -2587,10 +2668,10 @@
    "title": "MS-11 Solo Silo",
    "template": "Infobox Support Weapon",
    "source": "Dust Devils Page 3",
-   "weapon_category": "Support Weapons",
+   "weapon_category": "Utility Item",
    "weapon_type": "Heavy Explosive",
-   "stratagem_type": "Support Weapon",
-   "traits": "Support Weapon {{*}} Explosive {{*}} Anti-Tank {{*}} Expendable",
+   "stratagem_type": "Utility Item",
+   "traits": "Explosive {{*}} Anti-Tank {{*}} Expendable {{*}} Utility Item {{*}} Laser Guided",
    "base_cooldown": "180s",
    "penetration": "AP (Main Explosion) AP (Impact Explosion)",
    "permit_type": "Supply",
@@ -2611,7 +2692,7 @@
    "permit_type": "Supply",
    "stratagem_image": "Epoch Stratagem Icon Background.svg",
    "weapon_image": "{{PAGENAME}} Support Render.png",
-   "damage": "notext 500 Uncharged Explosion notext 800 Charged Explosion",
+   "damage": "notext notext notext notext",
    "capacity": "3",
    "reload_time": "5.15s 4.65s (Upgraded)",
    "fire_rate": "600 rpm",
@@ -2712,6 +2793,13 @@
    "damage": "30 DPS",
    "capacity": "100",
    "reload_time": "4s 3.6s (Upgraded)"
+  },
+  {
+   "title": "BE-3 Hive",
+   "template": "Infobox Throwable",
+   "source": "Helldrivers",
+   "weapon_type": "Standard",
+   "image": "{{PAGENAME}} Throwable Icon.png"
   },
   {
    "title": "G-10 Incendiary",
@@ -3171,6 +3259,14 @@
    "spare_mags": "8 Clips"
   },
   {
+   "title": "CE-96 Lasgun",
+   "template": "Infobox Weapon",
+   "source": "Desert Legionnaires",
+   "weapon_category": "Primary Weapons",
+   "weapon_type": "Energy-Based",
+   "image": "CE-96 Lasgun Primary Render.png"
+  },
+  {
    "title": "CQC-19 Stun Lance",
    "template": "Infobox Weapon",
    "source": "Urban Legends Page 1",
@@ -3236,6 +3332,17 @@
    "capacity": "N/A",
    "recoil": "8",
    "fire_rate": "100"
+  },
+  {
+   "title": "CQC-63 Crysknife",
+   "template": "Infobox Weapon",
+   "source": "Desert Legionnaires",
+   "weapon_category": "Secondary Weapons",
+   "weapon_type": "Melee",
+   "weapon_traits": "Medium Armor Penetrating {{*}} One Handed {{*}} Melee",
+   "penetration": "AP",
+   "image": "CQC-63 Crysknife Secondary Render.png",
+   "capacity": "N/A"
   },
   {
    "title": "CQC-72 Entrenchment Tool",
@@ -3426,6 +3533,15 @@
    "dps": "700 (0-25% heat) {{*}} 641.67 (26-50% heat) {{*}} 816.67 (51-100% heat)",
    "spare_mags": "3",
    "firing_modes": "Automatic"
+  },
+  {
+   "title": "LAS-22 Shear",
+   "template": "Infobox Weapon",
+   "source": "Helldrivers Page 1",
+   "weapon_category": "Primary Weapons",
+   "weapon_type": "Energy-Based",
+   "image": "LAS-22 Shear Primary Render.png",
+   "reload_time": "3.0s"
   },
   {
    "title": "LAS-5 Scythe",
