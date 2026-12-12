@@ -736,3 +736,21 @@
   difficulty_max: 10
   tags: [structure_demo, objective_defense, chaff_volume]
   verified: true
+
+# --- added by the data-sync drafter; review against the sources in the PR ---
+- id: take_down_fleet_carriers
+  display_name: "Take Down Fleet Carriers"
+  archetype: capital_ship_takedown
+  factions: [automatons]
+  duration_band: long
+  difficulty_min: 1
+  difficulty_max: 10
+  tags: [fixed_location, friendly_asset, sustained_hold]
+- id: neutralize_command_site
+  display_name: "Neutralize Command Site"
+  archetype: demolition
+  factions: [automatons]
+  duration_band: long
+  difficulty_min: 7
+  difficulty_max: 10
+  tags: [structure_demo, hellbomb]
