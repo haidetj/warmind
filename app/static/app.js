@@ -375,7 +375,7 @@
       " · " + t("war.divers", { n: nf(p.players) });
   }
   function warPanel(full, noMO, folded) {
-    const body = el("div", { class: "stack", style: "gap:10px" }, [el("div", { class: "hint", style: "margin:0" }, [t("home.loading")])]);
+    const body = el("div", { class: "stack", style: "gap:10px" }, [termLoading()]);
     // folded (Home): the planet-by-planet list sits closed under the map; the war card up top has the summary
     const sum = el("summary", {}, ["▤ " + t("war.byplanet")]);
     const card = folded ? el("details", { class: "fold panel warfold", style: "padding:0" }, [sum, el("div", { class: "body" }, [body])])
@@ -411,18 +411,60 @@
   }
   const lines = (prefix, n) => Array.from({ length: n }, (_, i) => t(prefix + (i + 1)));
   // rotating Helldivers-flavoured status while a model call is in flight; returns stop()
+  // long work (screenshot reads, reviews, building loadouts): a lidar sweep over the status line while it runs
   function workTicker(node, ls) {
     let i = Math.floor(Math.random() * ls.length);
     setStatus(node, "working", ls[i]);
+    let scan = null;
+    if (node && node.parentNode) { scan = lidar(64); scan.classList.add("lidar-mini"); node.parentNode.insertBefore(scan, node); }
     const tm = setInterval(() => { i = (i + 1) % ls.length; const s = node.querySelector("span:not(.spin)"); if (s) s.textContent = ls[i]; }, 2400);
-    return () => clearInterval(tm);
+    return () => { clearInterval(tm); if (scan) { scan.remove(); scan = null; } };
+  }
+  // a lidar map: a point cloud of rolling terrain in perspective, with scan waves rolling through it (phosphor green,
+  // the wave front amber). Draws while it's on the page; a still frame for reduced motion.
+  function lidar(h) {
+    const cv = el("canvas", { class: "lidar", "aria-hidden": "true" }); cv.style.height = h + "px";
+    const COLS = 46, ROWS = 20, still = matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const seed = Math.random() * 100;
+    const height = (x, z) => Math.sin(x * 2.1 + seed) * .35 + Math.cos(z * 1.7 + x * .8 + seed) * .3 + Math.sin(x * 5.3 - z * 3.1) * .12 + Math.cos(z * 6.2 + seed) * .08;
+    let t0 = performance.now(), raf = 0;
+    const draw = now => {
+      if (!cv.isConnected) { if (raf) cancelAnimationFrame(raf); return; }
+      const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 300, H = cv.clientHeight || h;
+      if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      const t = (now - t0) / 1000, wave = (t * .42) % 1.25, wave2 = ((t * .42) + .62) % 1.25;   // two sweeps, near to far
+      for (let r = ROWS - 1; r >= 0; r--) {
+        const z = r / (ROWS - 1), persp = 1 / (1 + z * 2.2), y0 = H * (.18 + .82 * persp * .95);
+        for (let c = 0; c < COLS; c++) {
+          const xn = (c / (COLS - 1) - .5), x = W / 2 + xn * W * 1.15 * persp, hgt = height(xn * 3, z * 3);
+          const y = y0 - hgt * H * .32 * persp;
+          const d = Math.min(Math.abs(z - wave), Math.abs(z - wave2)), hit = Math.max(0, 1 - d / .07);
+          const a = (.14 + .5 * persp) * (1 - z * .45) + hit * .8, s = (.6 + persp * 1.4) * (1 + hit * .9);
+          g.fillStyle = hit > .25 ? "rgba(255," + Math.round(170 + 60 * hit) + ",80," + Math.min(1, a) + ")" : "rgba(120,255,170," + a.toFixed(3) + ")";
+          g.fillRect(x - s / 2, y - s / 2, s, s);
+        }
+      }
+      g.fillStyle = "rgba(120,255,170,.05)"; g.fillRect(0, (t * 40) % H, W, 1.2);   // a faint scan line
+      if (!still) raf = requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    return cv;
+  }
+  // short waits: a terminal line typing itself, cursor blinking; content then scans in over it
+  const TERM_LINES = ["ESTABLISHING UPLINK", "DECRYPTING TRANSMISSION", "SYNCING WAR FEED", "QUERYING SUPER EARTH COMMAND", "COMPILING TACTICAL DATA"];
+  function termLoading() {
+    const line = TERM_LINES[Math.floor(Math.random() * TERM_LINES.length)], txt = el("span"), box = el("div", { class: "termload", role: "status", "aria-label": t("home.loading") }, [el("b", {}, ["> "]), txt, el("i", { class: "cur" }, ["█"])]);
+    let k = 0; const tm = setInterval(() => { if (!box.isConnected && k > 0) return clearInterval(tm); k = Math.min(line.length, k + 2); txt.textContent = line.slice(0, k) + (k >= line.length ? "…" : ""); if (k >= line.length) clearInterval(tm); }, 28);
+    return box;
   }
   // full-screen "regenerating loadouts" screen: themed lines, held for at least `min` ms so it registers
   async function regenScreen(work, min) {
     const ov = el("div", { class: "regen", role: "status", "aria-live": "polite" }, [
-      el("div", { class: "box" }, [el("div", { class: "hex", "aria-hidden": "true" }, ["⬡"]), el("div", { class: "rt" }, [t("regen.title")]), el("div", { class: "upstatus working" })])]);
+      el("div", { class: "box" }, [lidar(150), el("div", { class: "rt" }, [t("regen.title")]), el("div", { class: "upstatus working" })])]);
     document.body.appendChild(ov);
-    const stop = workTicker(ov.querySelector(".upstatus"), lines("tick.gen.", 6));
+    const st = ov.querySelector(".upstatus"), ls = lines("tick.gen.", 6); let li = 0; setStatus(st, "working", ls[0]);
+    const tk = setInterval(() => { li = (li + 1) % ls.length; const s = st.querySelector("span:not(.spin)"); if (s) s.textContent = ls[li]; }, 2400), stop = () => clearInterval(tk);
     const t0 = Date.now();
     try { return await work; }
     finally {
@@ -794,7 +836,7 @@
   }
   // Home's briefing: what's in play for you right now
   function homePane(pane) {
-    const body = el("div", { class: "stack", style: "gap:12px" }, [el("div", { class: "hint", style: "margin:0" }, [t("home.loading")])]);
+    const body = el("div", { class: "stack", style: "gap:12px" }, [termLoading()]);
     pane.appendChild(panel("HQ-01", t("hm.title"), { tone: "amber" }, [body]));
     const L = store.locker();
     Promise.all([loadWar(), L ? lget("/api/locker/" + L.id + "/home").catch(() => null) : Promise.resolve(null)]).then(([w, h]) => {
@@ -858,7 +900,7 @@
       catch (e) { toast(e.message); mk.disabled = false; }
     };
     nm.addEventListener("keydown", e => { if (e.key === "Enter") mk.click(); });
-    const list = el("div", { class: "stack", style: "gap:8px" }, [el("div", { class: "hint", style: "margin:0" }, [t("home.loading")])]);
+    const list = el("div", { class: "stack", style: "gap:8px" }, [termLoading()]);
     pane.appendChild(panel("RM-01", t("room.yours"), {}, [el("div", { class: "hint", style: "margin:0 0 10px" }, [t("room.what")]), list]));
     // join one by its code (or a pasted room link)
     const code = el("input", { type: "text", id: "room-code", maxlength: "200", placeholder: t("room.code.ph"), autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
@@ -904,7 +946,7 @@
     app.innerHTML = ""; app.className = "stack";
     const bl = backLink(); if (bl) app.appendChild(el("div", { class: "lknav" }, [bl]));
     app.appendChild(sectionTabs("squad", "rooms"));
-    const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
+    const body = el("div", { class: "stack" }, [termLoading()]);
     app.appendChild(body);
     try { ROOM = await rget(ROOM_ID); }
     catch (e) { body.innerHTML = ""; body.appendChild(panel("ERR", t("room.title"), { tone: "red" }, [el("div", { class: "hint" }, [t("room.gone")])])); return; }
@@ -1161,7 +1203,7 @@
   async function renderMyLobbies(slot) {
     const mine = storedLobbies();
     if (!mine.length) return;
-    const list = el("div", {}, [el("div", { class: "hint", style: "margin:0" }, [t("home.loading")])]);
+    const list = el("div", {}, [termLoading()]);
     const card = panel("SYS-02", t("home.tables"), {}, [list]);
     (slot || app).appendChild(card);
     let data;
@@ -2353,7 +2395,7 @@
         const on = draft.operation_modifiers.indexOf(f.id) >= 0;
         const img = el("span", { class: "fpv" });
         const c = el("button", { type: "button", class: "fchip" + (live.has(f.id) ? " live" : ""), "aria-pressed": String(on), title: f.desc }, [img,
-          el("span", { class: "ft" }, [el("b", {}, [opName(f.id)]), live.has(f.id) ? el("small", { class: "lv" }, ["● " + t("mis.forces.live")]) : el("small", {}, [f.desc || ""])])]);
+          el("span", { class: "ft" }, [el("b", { lang: "en" }, [opName(f.id)]), live.has(f.id) ? el("small", { class: "lv" }, ["● " + t("mis.forces.live")]) : el("small", {}, [f.desc || ""])])]);
         forcePic(f).then(src => { if (src) img.appendChild(el("img", { src: src, alt: "", loading: "lazy" })); });
         c.onclick = () => { const i = draft.operation_modifiers.indexOf(f.id); i >= 0 ? draft.operation_modifiers.splice(i, 1) : draft.operation_modifiers.push(f.id);
           c.setAttribute("aria-pressed", String(i < 0)); paintOpsDesc(); };
@@ -2569,7 +2611,7 @@
     const stop = workTicker(line, lines("tick.gen.", 6));
     const tm = setInterval(() => { if (!clock.isConnected) { clearInterval(tm); stop(); return; } clock.lastChild.replaceWith(nixie(metText(m.since || Date.now() / 1000).slice(3))); }, 1000);
     return panel(t("roster.pid"), t("mind.build.t"), { status: "◈", statusKind: "warn", tone: "amber" }, [
-      el("div", { class: "building" }, [el("div", { class: "hex", "aria-hidden": "true" }, ["⬡"]), clock]),
+      el("div", { class: "building" }, [lidar(120), clock]),
       el("div", { class: "hint", style: "margin:10px 0" }, [t("mind.build")]), line,
       el("div", { class: "hint" }, [t("mind.build.eta")])]);
   }
@@ -2793,7 +2835,7 @@
       const pm = String(((META.pics || {})[s] || {}).permit || "supply").toLowerCase();
       return tap(el("div", { class: "sslot " + pm, title: s }, [
         el("div", { class: "sq" }, [pic(s, "icon"), s === a.growth_slot ? el("span", { class: "grow" }, [t("card.growth")]) : null]),
-        el("div", { class: "sn" }, [wk(s)]),
+        el("div", { class: "sn", lang: "en" }, [wk(s)]),   // English item names: hyphenate properly, never chop mid-word
       ]), "stratagem", s);
     }));
     const wt = (cls, label, name, stats, slot) => { const line = typeof stats === "string" ? stats : stats ? statLine(itemStats(name)) : "";
@@ -3090,7 +3132,7 @@
   // ---- the Profile tab: whoever is signed in on this device
   async function profilePane(pane) {
     const L = store.locker(); if (!L) return;
-    const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
+    const body = el("div", { class: "stack" }, [termLoading()]);
     pane.appendChild(body);
     try { LK = await lget("/api/locker/" + L.id); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); return; }
     body.innerHTML = "";
@@ -3193,7 +3235,7 @@
       app.appendChild(el("div", { class: "btnrow", style: "justify-content:center" }, [el("a", { class: "btn sm", href: "/" }, [t("cmd.home")])]));
       return;
     }
-    app.appendChild(el("div", { class: "hint" }, [t("home.loading")]));
+    app.appendChild(termLoading());
     try { await loadLocker(); }
     catch (e) {
       app.innerHTML = "";
@@ -3667,7 +3709,7 @@
   const intelPic = (src, cls) => src ? el("img", { src: src, alt: "", loading: "lazy", class: cls || "" }) : el("span", { class: "noicon " + (cls || ""), "aria-hidden": "true" }, ["☠"]);
   async function renderIntel() {
     app.innerHTML = ""; app.className = "stack intel";
-    const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
+    const body = el("div", { class: "stack" }, [termLoading()]);
     app.appendChild(body);
     let D; try { D = await loadIntel(); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); return; }
     body.innerHTML = "";
@@ -3746,7 +3788,7 @@
   async function renderLogic() {
     app.innerHTML = ""; app.className = "stack logic";
     app.appendChild(sectionTabs("me", "logic"));
-    const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
+    const body = el("div", { class: "stack" }, [termLoading()]);
     app.appendChild(body);
     let L; try { L = await api("/api/logic"); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); return; }
     body.innerHTML = "";
@@ -3881,7 +3923,7 @@
   async function renderCosts() {
     app.innerHTML = ""; app.className = "stack";
     app.appendChild(sectionTabs("me", ""));
-    const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
+    const body = el("div", { class: "stack" }, [termLoading()]);
     app.appendChild(body);
     const load = async () => { try { paintCosts(body, await api("/api/costs")); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); } };
     await load();
@@ -3980,7 +4022,7 @@
   }
   // the roster leaderboard: on its own page (?roster) and as a home tab
   async function rosterPane(host) {
-    const body = el("div", {}, [el("div", { class: "hint" }, [t("home.loading")])]);
+    const body = el("div", {}, [termLoading()]);
     host.appendChild(panel("ROS-01", t("ros.title"), {}, [el("div", { class: "hint", style: "margin:0 0 10px" }, [t("ros.hint")]), body]));
     let data; try { data = await api("/api/roster"); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "hint" }, [e.message])); return; }
     const me = store.locker();
