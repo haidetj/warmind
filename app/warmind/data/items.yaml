@@ -197,13 +197,13 @@ stratagems:
   - {name: "EXO-51 Lumberer Exosuit", warbond: "Exo Experts", slot: stratagem, category: vehicle, coverage: [at, ch, st], tags: [fire_kit, heavy_pen], backpack: false, grade: {terminids: B, automatons: C, illuminate: B}}
   - {name: "EXO-55 Breakthrough Exosuit", warbond: "Exo Experts", slot: stratagem, category: vehicle, coverage: [at], tags: [heavy_pen], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "Eagle Fly By", novelty: true, warbond: "Liberty Day 2026", slot: stratagem, category: eagle, coverage: [], tags: [eagle], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
-  - {name: "Eagle Gas Airstrike", warbond: "Counterdissident Hammer", slot: stratagem, category: eagle, coverage: [ch, st], tags: [eagle], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
+  - {name: "Eagle Gas Airstrike", slot: stratagem, category: eagle, coverage: [ch, st], tags: [eagle], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "Eagle Strafing Run", slot: stratagem, category: eagle, coverage: [at], tags: [eagle, heavy_pen], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "LIFT-182 Warp Pack", warbond: "Control Group", slot: stratagem, category: backpack, coverage: [bc], tags: [jump_pack, mobility], backpack: true, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "LIFT-860 Hover Pack", warbond: "Borderline Justice", slot: stratagem, category: backpack, coverage: [bc], tags: [jump_pack, mobility], backpack: true, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "M-102 Gunner FRV", slot: stratagem, category: vehicle, coverage: [at], tags: [heavy_pen], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "M-103 Supply FRV", slot: stratagem, category: vehicle, coverage: [], tags: [], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
-  - {name: "M-104 Incinerator FRV", slot: stratagem, category: vehicle, coverage: [ch], tags: [fire_kit], backpack: false, grade: {terminids: B, automatons: C, illuminate: B}}
+  - {name: "M-104 Incinerator FRV", warbond: "Serene Guardian Campaign", slot: stratagem, category: vehicle, coverage: [ch], tags: [fire_kit], backpack: false, grade: {terminids: B, automatons: C, illuminate: B}}
   - {name: "MD-17 Anti-Tank Mines", slot: stratagem, category: mine, coverage: [at, ch, st], tags: [heavy_pen, static_position], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "MD-8 Gas Mines", slot: stratagem, category: mine, coverage: [ch, st], tags: [static_position], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "Orbital 120mm HE Barrage", slot: stratagem, category: orbital, coverage: [at, ch, st], tags: [heavy_pen, orbital], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
