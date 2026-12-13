@@ -275,6 +275,59 @@
   }
   const meter = pct => el("div", { class: "meter", role: "img", "aria-label": pct + "%" }, [el("i", { style: "width:" + Math.max(0, Math.min(100, pct || 0)) + "%" })]);
   // The current Major Order as a fold: one line closed, briefing + tasks open.
+  // the war card: each Major Order as one short line (title, time left, progress; tap for the tasks), then
+  // where each front stands; a front tile zooms the map to it
+  function warBrief() {
+    const mos = el("div", { class: "stack", style: "gap:6px" }), fr = el("div", { class: "ftiles" });
+    const card = panel("SYS-00", t("war.title"), { status: t("war.live"), statusKind: "ok" }, [mos, fr]);
+    loadWar().then(w => {
+      if (!w) { card.remove(); return; }
+      (w.orders || []).forEach(o => mos.appendChild(moCard(o)));
+      if (!(w.orders || []).length) mos.appendChild(el("div", { class: "hint", style: "margin:0" }, [t("hm.nomo")]));
+    });
+    loadGalaxy().then(G => {
+      if (!G || !G.ok) return;
+      const now = Date.now() / 1000;
+      [["automatons", "a"], ["terminids", "t"], ["illuminate", "i"]].forEach(([f, o]) => {
+        const held = G.planets.filter(p => p.o === o), act = G.planets.filter(p => p.act && p.enemy === f);
+        const def = G.planets.filter(p => p.ev && p.ev.f === o && (!p.ev.end || p.ev.end > now));
+        const divers = act.reduce((s, p) => s + (p.pl || 0), 0), mo = act.some(p => p.mo);
+        if (!held.length && !act.length && !def.length) return;
+        const b = el("button", { type: "button", class: "ftile f-" + f }, [
+          el("b", {}, [(mo ? "★ " : "") + t("faction." + f)]),
+          el("span", { class: "fx" }, [el("i", {}, [nf(held.length)]), el("small", {}, [t("war.f.held")])]),
+          el("span", { class: "fx" }, [el("i", {}, [nf(act.length)]), el("small", {}, [t("war.f.fronts")])]),
+          el("span", { class: "fx" }, [el("i", {}, [divers >= 10000 ? (divers / 1000).toFixed(divers >= 100000 ? 0 : 1) + "k" : nf(divers)]), el("small", {}, [t("war.f.divers")])]),
+          def.length ? el("small", { class: "fdef" }, ["⚠ " + t("war.f.defences", { n: def.length })]) : null]);
+        b.onclick = () => { const wr = document.querySelector(".galwrap"); if (wr) wr.scrollIntoView({ behavior: "smooth", block: "center" }); if (window.wmGalaxyFront) window.wmGalaxyFront(o); };
+        fr.appendChild(b);
+      });
+      iconize(fr);
+    });
+    return card;
+  }
+  // one Major Order, short: title, time left and progress; tap to open the briefing and tasks
+  function moCard(o) {
+    const pct = moPct(o), left = timeLeft(o.expires);
+    const d = el("details", { class: "mo mocard" });
+    d.appendChild(el("summary", {}, [
+      el("div", { class: "mohd" }, [el("span", { class: "mok" }, ["★ " + t("war.mo")]), left ? el("span", { class: "mol" }, [left]) : null, el("span", { class: "mop" }, [pct + "%"])]),
+      el("div", { class: "mot" }, [o.title]), meter(pct)]));
+    d.appendChild(moBody(o, true));
+    return d;
+  }
+  function moBody(o, noMeter) {
+    const pct = moPct(o), mp = ((WAR && WAR.planets) || []).filter(p => p.mo).map(p => p.name);
+    return el("div", { class: "mob" }, [
+      noMeter ? null : meter(pct),
+      o.briefing ? el("p", {}, [o.briefing]) : null,
+      el("ol", { class: "motasks" }, (o.tasks || []).map(x => el("li", { class: x.done || x.pct >= 100 ? "done" : null }, [
+        x.kind ? el("b", {}, [t("war.k." + x.kind, { who: x.faction ? t("faction." + x.faction) : x.planet }) + ": "]) : null,
+        x.goal ? nf(x.got) + " / " + nf(x.goal) + " (" + x.pct + "%)" : x.done ? "✓ " + t("war.task.done") : t("war.task.open")]))),
+      mp.length ? el("div", { class: "hint", style: "margin:0" }, [t("war.mo.planets") + ": " + mp.join(" · ")]) : null,
+      el("div", { class: "hint", style: "margin:0" }, [t("war.source") + (WAR && WAR.stale ? " · " + t("war.stale") : "")]),
+    ]);
+  }
   function moStrip(o) {
     const pct = moPct(o), left = timeLeft(o.expires);
     const d = el("details", { class: "mo", open: moOpen ? true : null });
@@ -301,12 +354,16 @@
     return (p.mo ? "★ " : "") + p.name + " · " + t("faction." + p.enemy) + (p.defense ? " · " + t("war.defense") : "") +
       " · " + t("war.divers", { n: nf(p.players) });
   }
-  function warPanel(full, noMO) {
+  function warPanel(full, noMO, folded) {
     const body = el("div", { class: "stack", style: "gap:10px" }, [el("div", { class: "hint", style: "margin:0" }, [t("home.loading")])]);
-    const card = panel("SYS-00", t("war.title"), { status: t("war.live"), statusKind: "ok" }, [body]);
+    // folded (Home): the planet-by-planet list sits closed under the map; the war card up top has the summary
+    const sum = el("summary", {}, ["▤ " + t("war.byplanet")]);
+    const card = folded ? el("details", { class: "fold panel warfold", style: "padding:0" }, [sum, el("div", { class: "body" }, [body])])
+      : panel("SYS-00", t("war.title"), { status: t("war.live"), statusKind: "ok" }, [body]);
     loadWar().then(w => {
       if (!w || (!w.orders.length && !w.planets.length)) { card.remove(); return; }
       body.innerHTML = "";
+      if (folded) sum.textContent = "▤ " + t("war.byplanet") + " · " + w.planets.length;
       if (!noMO) w.orders.forEach(o => body.appendChild(moStrip(o)));
       const top = full ? w.planets : w.planets.slice(0, 8);
       if (top.length) body.appendChild(el("div", { class: "fronts" }, [el("span", { class: "label" }, [t("war.fronts")])].concat(top.map(p =>
@@ -652,9 +709,11 @@
     homePane(panes.home);
     profilePane(panes.me);
 
-    // --- the front, under Home: each planet one tap from a war table
-    panes.home.appendChild(galaxyPanel());
-    panes.home.appendChild(warPanel(true, true));
+    // --- the war at a glance: the Major Order (tap for detail) and each front, then the map; the
+    // planet-by-planet list stays folded under it
+    panes.home.insertBefore(warBrief(), panes.home.firstChild);
+    panes.home.insertBefore(galaxyPanel(), panes.home.children[1] || null);
+    panes.home.insertBefore(warPanel(true, true, true), panes.home.children[2] || null);
     const fmFold2 = el("details", { class: "fold panel fmfold", style: "padding:0" }, [el("summary", {}, ["▤ " + t("gl.title") + " — " + t("gl.teaser")])]);
     fmFold2.addEventListener("toggle", () => { if (fmFold2.open && fmFold2.children.length < 2) fmFold2.appendChild(manualBody()); });
     panes.home.appendChild(fmFold2);
@@ -696,9 +755,7 @@
     const L = store.locker();
     Promise.all([loadWar(), L ? lget("/api/locker/" + L.id + "/home").catch(() => null) : Promise.resolve(null)]).then(([w, h]) => {
       body.innerHTML = "";
-      (w && w.orders || []).forEach(o => body.appendChild(moStrip(o)));
-      if (!w || !(w.orders || []).length) body.appendChild(el("div", { class: "hint", style: "margin:0" }, [t("hm.nomo")]));
-      body.appendChild(el("div", { class: "sub-h" }, [t("hm.orders")]));
+      body.appendChild(el("div", { class: "sub-h first" }, [t("hm.orders")]));   // the Major Order sits in the war card above the map
       const ords = (h && h.orders) || [];
       if (!ords.length) body.appendChild(el("div", { class: "hint", style: "margin:0" }, [t("hm.orders.none")]));
       ords.forEach(o => body.appendChild(el("a", { class: "hmorder", href: "/?room=" + o.room_id + fromHere() }, [
@@ -3422,14 +3479,14 @@
   const rgba = (c, al) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + al + ")";
   const SVGNS = "http://www.w3.org/2000/svg";
   const S = (tag, attrs, kids) => { const n = document.createElementNS(SVGNS, tag); Object.entries(attrs || {}).forEach(([k, v]) => { if (v != null) n.setAttribute(k, v); }); (kids || []).forEach(k => k && n.appendChild(k)); return n; };
-  let GAL = null;
+  let GAL = null, GALP = null;
+  const loadGalaxy = () => GALP || (GALP = api("/api/galaxy").catch(() => null));
   function galaxyPanel() {
     const box = el("div", { class: "galaxy" }, [el("div", { class: "hint", style: "margin:0;padding:40% 0;text-align:center" }, [t("home.loading")])]);
     const focus = el("div", { class: "gfocus" });
     const card = panel("MAP-01", t("map.title"), { status: t("war.live"), statusKind: "ok", tone: "amber" }, [
       el("div", { class: "hint", style: "margin:0 0 8px" }, [t("map.hint")]), box, focus]);
-    api("/api/galaxy").then(G => { if (!G || !G.ok || !G.planets.length) { card.remove(); return; } GAL = G; drawGalaxy(box, G); paintFocus(focus, G); })
-      .catch(() => card.remove());
+    loadGalaxy().then(G => { if (!G || !G.ok || !G.planets.length) { card.remove(); return; } GAL = G; drawGalaxy(box, G); paintFocus(focus, G); });
     return card;
   }
   const FOCUS_WHY = (w, by) => w[0] === "mo" ? t("map.why.mo") : w[0] === "defense" ? t("map.why.defense", { h: w[1], p: w[2] != null ? w[2] : "?" })
@@ -3532,6 +3589,11 @@
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", ev => { pts.delete(ev.pointerId); pinch0 = null; });
     svg.addEventListener("wheel", ev => { ev.preventDefault(); const u = toUser(ev); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, u.x, u.y); }, { passive: false });
     requestAnimationFrame(paint);
+    window.wmGalaxyFront = o => {   // a front tile: zoom to where that enemy's planets are
+      const ps = G.planets.filter(p => p.o === o || (p.act && ({ t: "terminids", a: "automatons", i: "illuminate" })[o] === p.enemy)); if (!ps.length) return;
+      const xs = ps.map(p => p.x), ys = ps.map(p => -p.y), pad = .12;
+      const w = Math.max(.5, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + pad * 2;
+      vb = { x: (Math.min(...xs) + Math.max(...xs)) / 2 - w / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - w / 2, w: w, h: w }; apply(); };
     let rT = null; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (svg.isConnected) paint(); }, 150); });
   }
   // one planet: who holds it, the fight there, the forces on it, why WARMIND would send you, a war table there
