@@ -36,7 +36,16 @@ jobs:
       - run: pip install --quiet pyyaml pillow
       - name: Verify items.yaml against the wiki
         id: verify
-        run: python3 sync/verify_wiki.py          # refreshes sync/wiki_catalog.json, fails on any mismatch
+        # refreshes sync/wiki_catalog.json; fails on any mismatch, except on the weekly
+        # schedule, where nothing in the repo changed: there a mismatch means the wiki
+        # was edited, so it warns (the table is in the run summary) instead of failing.
+        run: |
+          python3 sync/verify_wiki.py && exit 0
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "::warning title=Wiki drift::The wiki now disagrees with items.yaml. See the run summary for the items, then update items.yaml."
+            exit 0
+          fi
+          exit 1
       - name: Armour passive descriptions
         if: always()
         run: python3 sync/verify_wiki.py --passives
