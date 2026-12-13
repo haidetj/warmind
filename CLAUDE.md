@@ -21,8 +21,33 @@ deploy and waits for the deployed commit.
 
 ## Data
 Item / armour / stratagem facts, pictures, weapon stats, armour passives,
-operation modifiers and hazards come from helldivers.wiki.gg via
-`sync/verify_wiki.py` on GitHub Actions (this sandbox can't reach the wiki).
+operation modifiers, hazards and enemies come from helldivers.wiki.gg via
+`sync/verify_wiki.py` on GitHub Actions. The cloud environment ("Personal Goals")
+allows helldivers.wiki.gg, api.helldivers2.dev and api.live.prod.thehelldiversgame.com,
+so syncs and the live war can also be run and tested from a session.
+
+## Enemy intel, specialized enemies, galactic map
+- `python3 sync/verify_wiki.py --enemies` (weekly in data-verify, ~8 min) writes `app/warmind/data/enemies.json` from every
+  page with an Infobox Enemy: faction (a unit whose infobox names a subfaction, e.g. "Jet Brigade", belongs to that
+  subfaction's front), health, armour, size, min difficulty, tactics, and the Anatomy table (each part: health, armour
+  value, durability, % to body, fatal, a picture of the part). Subfactions get `signature` units (their own) and `units`
+  (also the regulars they field). Pictures go to `app/static/img/enemies/` (+ `parts/`), served at `/img/enemies/...`;
+  unreferenced ones are pruned each run.
+- `warmind/intel.py`: marks weak points (softer than the body and it counts) and armoured parts, `ap_full` (AP needed
+  for full damage: above the armour = full, equal = 65%, below bounces), `special` (a subfaction's own unit, a force's
+  namesake like Hive Lord, or an invulnerable event boss). `GET /api/enemies`; the Intel tab (`?intel`, ☠ in the nav):
+  fronts, subfaction chips, search, an enemy sheet with weak points first. The planner's mission block gets
+  `enemy_intel` (`intel.brief`: the chosen forces' signature units, then the front's heaviest at this difficulty).
+- Specialized enemies are `operation_modifiers.yaml` entries with `group: forces` (kit-tag weights + note, like any
+  modifier). `war.py` reads each planet's galactic effects from the game's own feed (`WarSeason/{id}/Status`
+  `planetActiveEffects`), names them with `data/planet_effects.json` (community list, refreshed by data-verify) and
+  matches modifier display names / `effect_match` aliases: `planet.forces`. The mission editor's planet picker selects
+  them ("on this planet now"); the readout shows "Enemies you'll face" (tap for weak points).
+- `GET /api/galaxy` (`war.galaxy`, cached 5 min): every planet (position, sector, owner, supply lines, liberation,
+  defence clock, divers), live fronts with forces, and `focus`: the top 3 active planets with reasons (Major Order,
+  defence running out, close to liberation, supply line to an MO planet, where the divers are). Home draws it
+  (`galaxyPanel`): a nearest-planet territory field (owner tint, sector borders), supply lines, liberation rings,
+  MO stars, yellow focus rings; drag / pinch / wheel; tap a planet for its sheet and War table here.
 
 ## WARMIND thinks (AI planner, `app/mind.py`)
 After the rules engine fills the kits, one Claude call per distinct squad + mission +

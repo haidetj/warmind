@@ -31,7 +31,7 @@ import enrich
 import askwm
 import vision
 import war
-from warmind import compass, coverage, kitrules, loader, oaths, passives, stats
+from warmind import compass, coverage, intel, kitrules, loader, oaths, passives, stats
 from warmind.items import Pool
 from warmind.resolve import Player, Session, resolve_squad
 import mind
@@ -1038,6 +1038,22 @@ def meta():
             "vision": vision.status()}
 
 
+# ---------------------------------------------------------------- enemy intel
+# The enemy encyclopedia (warmind/intel.py): every enemy per front with its picture, stats and body parts.
+@app.get("/api/galaxy")
+def galaxy_out():
+    """The galactic map: every planet (position, sector, owner, supply lines, liberation, divers), the live
+    fronts with their forces, Major Order targets and the top planets to focus on, with reasons."""
+    return war.galaxy()
+
+
+@app.get("/api/enemies")
+def enemies_out():
+    """The enemy encyclopedia: {"fronts": {faction: [enemy...]}, "subfactions": {...}, "fetched"}. Public data."""
+    data = loader.enemies()
+    return {"fronts": intel.fronts(), "subfactions": data.get("subfactions", {}), "fetched": data.get("fetched")}
+
+
 @app.get("/api/logic")
 def logic_out():
     """The Logic tab: WARMIND's decision system and user journeys (warmind/data/logic.yaml), with live
@@ -1049,7 +1065,8 @@ def logic_out():
               "kit_rules": len(loader._load("kit_rules.yaml")["rules"]), "items": len(list(_POOL.all_items())),
               "boosters": len(_POOL.boosters), "missions": len(loader.missions()), "hazards": len(loader.hazards()),
               "operation_modifiers": len(loader.operation_modifiers()), "fronts": len(fronts_mod._data().get("fronts") or {}),
-              "axes": len(mind.AXES), "languages": 18}
+              "axes": len(mind.AXES), "languages": 18, "enemies": len(loader.enemies().get("enemies", {})),
+              "subfactions": len(loader.enemies().get("subfactions", {}))}
     try:
         rep = costs.report()
         by_kind = {k: {"calls": v["calls"], "avg_usd": v["avg"], "usd": v["usd"]} for k, v in (rep.get("by_kind") or {}).items()}
@@ -2539,6 +2556,20 @@ def picture(name: str):
     """Weapon / armour renders and booster icons (from the Helldivers 2 wiki — see the field manual)."""
     m = re.fullmatch(r"[a-z0-9-]+\.(png|webp|jpg|svg)", name)
     f = HERE / "static" / "img" / name
+    if not m or not f.exists():
+        raise HTTPException(404, "no such picture")
+    mt = {"png": "image/png", "webp": "image/webp", "jpg": "image/jpeg", "svg": "image/svg+xml"}[m.group(1)]
+    return FileResponse(f, media_type=mt, headers={"Cache-Control": "public, max-age=604800",
+                                                   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
+
+
+@app.get("/img/enemies/{name}")
+@app.get("/img/enemies/parts/{part}")
+def enemy_picture(name: str = "", part: str = ""):
+    """Enemy pictures and their body parts (from the Helldivers 2 wiki — see Intel)."""
+    fn = part or name
+    m = re.fullmatch(r"[a-z0-9-]+\.(png|webp|jpg|svg)", fn)
+    f = HERE / "static" / "img" / "enemies" / ("parts" if part else "") / fn
     if not m or not f.exists():
         raise HTTPException(404, "no such picture")
     mt = {"png": "image/png", "webp": "image/webp", "jpg": "image/jpeg", "svg": "image/svg+xml"}[m.group(1)]

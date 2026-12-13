@@ -15691,3 +15691,65 @@ Object.assign(window.WM_I18N.dict.en, {
   "sw.explain": "Don't have it? Say so and WARMIND picks another and fixes your gear for next time."
 });
 for (const [l, v] of Object.entries({"es": {"sw.hint": "Toca cualquier pieza de tu equipo para cambiarla.", "sw.hint.on": "Brillo = tu cambio. Toca cualquier pieza para cambiarla otra vez.", "sw.now": "Ahora", "sw.f.mine": "Mi equipo", "sw.f.all": "Todo", "sw.inkit": "Ya está en tu equipo", "sw.none.mine": "Nada de tu lista de equipo coincide. Prueba con Todo.", "sw.more": "{n} más: escribe para filtrar", "sw.mark": "Cambiado por: {item}", "sw.explain": "¿No lo tienes? Dilo y WARMIND elige otro y ajusta tu equipo para la próxima."}, "pt": {"sw.hint": "Toque em qualquer peça do seu kit para trocá-la.", "sw.hint.on": "Brilho = sua troca. Toque em qualquer peça para trocar de novo.", "sw.now": "Agora", "sw.f.mine": "Meu kit", "sw.f.all": "Tudo", "sw.inkit": "Já está no seu kit", "sw.none.mine": "Nada na sua lista de equipamentos combina. Tente Tudo.", "sw.more": "Mais {n}: digite para filtrar", "sw.mark": "Trocado por: {item}", "sw.explain": "Não tem? Avise e o WARMIND escolhe outro e ajusta seu equipamento para a próxima."}, "fr": {"sw.hint": "Touche une pièce de ton équipement pour l'échanger.", "sw.hint.on": "Lumineux = ton échange. Touche une pièce pour la changer encore.", "sw.now": "Actuel", "sw.f.mine": "Mon équipement", "sw.f.all": "Tout", "sw.inkit": "Déjà dans ton équipement", "sw.none.mine": "Rien dans ta liste d'équipement ne correspond. Essaie Tout.", "sw.more": "{n} de plus : tape pour filtrer", "sw.mark": "Échangé contre : {item}", "sw.explain": "Tu ne l'as pas ? Dis-le et WARMIND en choisit un autre et ajuste ton équipement pour la prochaine fois."}, "de": {"sw.hint": "Tippe auf ein Teil deiner Ausrüstung, um es zu tauschen.", "sw.hint.on": "Leuchtet = dein Tausch. Tippe auf ein Teil, um es erneut zu ändern.", "sw.now": "Jetzt", "sw.f.mine": "Mein Gear", "sw.f.all": "Alles", "sw.inkit": "Schon in deiner Ausrüstung", "sw.none.mine": "Nichts in deiner Gear-Liste passt. Probier Alles.", "sw.more": "{n} weitere: tippen zum Eingrenzen", "sw.mark": "Eingetauscht: {item}", "sw.explain": "Nicht vorhanden? Sag es und WARMIND wählt etwas anderes und passt dein Gear für das nächste Mal an."}, "it": {"sw.hint": "Tocca un pezzo del tuo equipaggiamento per cambiarlo.", "sw.hint.on": "Luminoso = il tuo cambio. Tocca un pezzo per cambiarlo ancora.", "sw.now": "Ora", "sw.f.mine": "Mio equip.", "sw.f.all": "Tutto", "sw.inkit": "Già nel tuo equipaggiamento", "sw.none.mine": "Nulla nella tua lista equipaggiamento corrisponde. Prova Tutto.", "sw.more": "Altri {n}: scrivi per restringere", "sw.mark": "Sostituito con: {item}", "sw.explain": "Non ce l'hai? Dillo e WARMIND ne sceglie un altro e aggiorna il tuo equipaggiamento per la prossima volta."}, "pl": {"sw.hint": "Dotknij dowolnego elementu ekwipunku, aby go zamienić.", "sw.hint.on": "Świeci = twoja zamiana. Dotknij elementu, aby zmienić go ponownie.", "sw.now": "Teraz", "sw.f.mine": "Mój sprzęt", "sw.f.all": "Wszystko", "sw.inkit": "Już w twoim ekwipunku", "sw.none.mine": "Nic z twojej listy sprzętu nie pasuje. Spróbuj Wszystko.", "sw.more": "Jeszcze {n}: wpisz, aby zawęzić", "sw.mark": "Wymieniono na: {item}", "sw.explain": "Nie masz tego? Powiedz, a WARMIND wybierze coś innego i dopasuje twój sprzęt na przyszłość."}, "ru": {"sw.hint": "Нажми на любой предмет снаряжения, чтобы заменить его.", "sw.hint.on": "Свечение = твоя замена. Нажми на предмет, чтобы изменить ещё раз.", "sw.now": "Сейчас", "sw.f.mine": "Моё", "sw.f.all": "Всё", "sw.inkit": "Уже в твоём снаряжении", "sw.none.mine": "В твоём списке снаряжения ничего не найдено. Попробуй «Всё».", "sw.more": "Ещё {n}: введи текст, чтобы сузить", "sw.mark": "Заменено на: {item}", "sw.explain": "Нет такого? Скажи, и WARMIND подберёт другое и поправит твоё снаряжение на будущее."}, "ja": {"sw.hint": "装備をタップして交換しよう。", "sw.hint.on": "光っている = 交換済み。もう一度タップして変更できます。", "sw.now": "現在", "sw.f.mine": "マイ装備", "sw.f.all": "すべて", "sw.inkit": "すでに装備中", "sw.none.mine": "装備リストに一致するものがありません。「すべて」を試してください。", "sw.more": "他{n}件：入力して絞り込み", "sw.mark": "交換：{item}", "sw.explain": "持っていない？ そう伝えれば WARMIND が別のものを選び、次回に向けて装備を調整します。"}, "ko": {"sw.hint": "장비를 탭해서 교체하세요.", "sw.hint.on": "빛남 = 교체됨. 아무 장비나 탭해서 다시 바꿀 수 있어요.", "sw.now": "현재", "sw.f.mine": "내 장비", "sw.f.all": "전체", "sw.inkit": "이미 장비에 있음", "sw.none.mine": "내 장비 목록에 일치하는 항목이 없어요. 전체를 눌러보세요.", "sw.more": "{n}개 더: 입력해서 좁혀보세요", "sw.mark": "교체됨: {item}", "sw.explain": "없나요? 알려주면 WARMIND가 다른 걸 고르고 다음을 위해 장비를 조정해요."}, "zh": {"sw.hint": "点按装备即可更换。", "sw.hint.on": "发光 = 你已更换。点按任意装备可再次更改。", "sw.now": "当前", "sw.f.mine": "我的装备", "sw.f.all": "全部", "sw.inkit": "已在你的装备中", "sw.none.mine": "你的装备列表中没有匹配项。试试“全部”。", "sw.more": "还有 {n} 项：输入以缩小范围", "sw.mark": "已换成：{item}", "sw.explain": "没有这个？告诉我们，WARMIND 会另选一个，并为你调整以后的装备。"}, "hu": {"sw.hint": "Koppints a felszerelésed bármelyik elemére a cseréhez.", "sw.hint.on": "Világít = a te cseréd. Koppints bármelyik elemre az újabb cseréhez.", "sw.now": "Most", "sw.f.mine": "Cuccaim", "sw.f.all": "Minden", "sw.inkit": "Már a felszerelésedben van", "sw.none.mine": "A felszerelés-listádon nincs találat. Próbáld a Minden gombot.", "sw.more": "Még {n}: írj a szűkítéshez", "sw.mark": "Becserélve: {item}", "sw.explain": "Nincs meg? Jelezd, és a WARMIND másikat választ, és legközelebbre igazítja a felszerelésed."}, "sv": {"sw.hint": "Tryck på valfri del av din utrustning för att byta den.", "sw.hint.on": "Lyser = ditt byte. Tryck på en del för att ändra igen.", "sw.now": "Nu", "sw.f.mine": "Min utr.", "sw.f.all": "Allt", "sw.inkit": "Redan i din utrustning", "sw.none.mine": "Inget i din utrustningslista matchar. Prova Allt.", "sw.more": "{n} till: skriv för att begränsa", "sw.mark": "Bytt till: {item}", "sw.explain": "Har du den inte? Säg till så väljer WARMIND en annan och justerar din utrustning till nästa gång."}, "nl": {"sw.hint": "Tik op een onderdeel van je uitrusting om het te wisselen.", "sw.hint.on": "Gloeit = jouw wissel. Tik op een onderdeel om opnieuw te wisselen.", "sw.now": "Nu", "sw.f.mine": "Mijn gear", "sw.f.all": "Alles", "sw.inkit": "Zit al in je uitrusting", "sw.none.mine": "Niets op je gearlijst komt overeen. Probeer Alles.", "sw.more": "Nog {n}: typ om te verfijnen", "sw.mark": "Gewisseld naar: {item}", "sw.explain": "Heb je het niet? Zeg het, dan kiest WARMIND iets anders en past je gear aan voor de volgende keer."}, "tl": {"sw.hint": "I-tap ang kahit anong piece ng kit mo para i-swap.", "sw.hint.on": "Glowing = swap mo. I-tap ang kahit anong piece para palitan ulit.", "sw.now": "Ngayon", "sw.f.mine": "My gear", "sw.f.all": "Lahat", "sw.inkit": "Nasa kit mo na", "sw.none.mine": "Walang tugma sa gear list mo. Subukan ang Lahat.", "sw.more": "{n} pa: mag-type para paliitin", "sw.mark": "Na-swap in: {item}", "sw.explain": "Wala ka nito? Sabihin mo lang at pipili ang WARMIND ng iba at aayusin ang gear mo para sa susunod."}, "pirate": {"sw.hint": "Tap any piece o' yer kit to swap it, matey.", "sw.hint.on": "Glowin' = yer swap. Tap any piece to change it again, arr.", "sw.now": "Now", "sw.f.mine": "Me gear", "sw.f.all": "All", "sw.inkit": "Already in yer kit", "sw.none.mine": "Naught on yer gear list matches. Try All, ye scallywag.", "sw.more": "{n} more: type to narrow the seas", "sw.mark": "Swapped in: {item}", "sw.explain": "Don't have it? Say so and WARMIND picks another and mends yer gear for next voyage."}, "sq": {"sw.hint": "Prek çdo pjesë të pajisjes për ta ndërruar.", "sw.hint.on": "Shkëlqen = ndërrimi yt. Prek çdo pjesë për ta ndryshuar sërish.", "sw.now": "Tani", "sw.f.mine": "Pajisjet e mia", "sw.f.all": "Gjithçka", "sw.inkit": "Tashmë në pajisjen tënde", "sw.none.mine": "Asgjë në listën tënde nuk përputhet. Provo Gjithçka.", "sw.more": "{n} të tjera: shkruaj për ta ngushtuar", "sw.mark": "Ndërruar me: {item}", "sw.explain": "Nuk e ke? Thuaje dhe WARMIND zgjedh një tjetër dhe rregullon pajisjen tënde për herën tjetër."}, "bs": {"sw.hint": "Dodirni bilo koji dio opreme da ga zamijeniš.", "sw.hint.on": "Svijetli = tvoja zamjena. Dodirni bilo koji dio da ga ponovo promijeniš.", "sw.now": "Sada", "sw.f.mine": "Moja oprema", "sw.f.all": "Sve", "sw.inkit": "Već u tvojoj opremi", "sw.none.mine": "Ništa s tvoje liste opreme ne odgovara. Probaj Sve.", "sw.more": "Još {n}: ukucaj da suziš", "sw.mark": "Zamijenjeno: {item}", "sw.explain": "Nemaš to? Reci i WARMIND bira drugo i podešava tvoju opremu za sljedeći put."}})) Object.assign(window.WM_I18N.dict[l], v);
+// ---- enemy intel
+Object.assign(window.WM_I18N.dict.en, {
+  "nav.intel": "Intel",
+  "in.title": "Enemy intel",
+  "in.intro": "Every enemy on each front, from the wiki: pictures, health, armour and weak points. Tap one for its body parts and what kills it.",
+  "in.synced": "wiki {d}",
+  "in.search": "Find an enemy…",
+  "in.all": "All",
+  "in.signature": "Signature units: {list}",
+  "in.wiki": "Wiki",
+  "in.hp": "{n} HP",
+  "in.weak": "Weak point",
+  "in.fatal": "Fatal",
+  "in.av": "Armour {n} ({l})",
+  "in.ap": "AP {n}+ for full damage",
+  "in.tomain": "{n}% to body",
+  "in.durable": "{n}% durable",
+  "in.s.health": "Health",
+  "in.s.armor": "Armour",
+  "in.s.diff": "From",
+  "in.s.fire": "Fire damage",
+  "in.damage": "Hits for",
+  "in.weakpoints": "Weak points",
+  "in.noweak": "No soft spot: bring enough penetration",
+  "in.allparts": "All body parts ({n})",
+  "in.ap.explain": "Armour penetration (AP) above a part's armour does full damage, equal does 65%, below bounces off. Fatal parts kill when destroyed; '% to body' is how much of a hit also hurts the body.",
+  "in.tactics": "Tactics"
+});
+// short nav labels where the full word doesn't fit eight tabs on a phone
+Object.assign(window.WM_I18N.dict.ru, {"nav.me": "Профиль", "nav.rooms": "Комн."});
+Object.assign(window.WM_I18N.dict.tl, {"nav.tables": "Tables", "nav.rooms": "Rooms"});
+Object.assign(window.WM_I18N.dict.ja, {"nav.me": "プロフ"});
+Object.assign(window.WM_I18N.dict.pirate, {"nav.roster": "Crew"});
+Object.assign(window.WM_I18N.dict.en, {
+  "mis.forces.label": "Specialized enemies",
+  "mis.forces.live": "on this planet now",
+  "mis.forces.fromplanet": "Picked from what's on {planet} right now (the live galactic map). Change them if your operation differs.",
+  "mis.forces.none": "No specialized enemies on {planet} right now. Add any your operation shows.",
+  "mis.forces.hint": "Pick the planet above and WARMIND fills these from the live map, or pick them by hand.",
+  "mis.forces.intel": "Enemy intel for this front",
+  "mis.foes": "Enemies you'll face (tap for weak points)",
+  "mis.grp.forces": "Specialized enemies"
+});
+Object.assign(window.WM_I18N.dict.en, {
+  "map.title": "Galactic map",
+  "map.hint": "Live from the war. Drag to move, pinch to zoom, tap a planet. Yellow rings: where WARMIND would send the squad.",
+  "map.focus": "Where to fight",
+  "map.focus.short": "Focus",
+  "map.focus.n": "Focus #{n}:",
+  "map.why.mo": "Major Order target",
+  "map.why.defense": "defence: {h}h left, {p}% held",
+  "map.why.close": "{n}% liberated, push it over the line",
+  "map.why.progress": "{n}% liberated",
+  "map.why.route": "on the supply line to {p} (Major Order)",
+  "map.why.crowd": "{n}% of divers are here",
+  "map.o.h": "Super Earth",
+  "map.sector": "{s} sector",
+  "map.defense": "Defence · {h}h left",
+  "map.hazards": "Hazards",
+  "map.intel": "Enemy intel"
+});
+

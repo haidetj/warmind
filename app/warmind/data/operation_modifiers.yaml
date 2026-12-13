@@ -188,8 +188,18 @@
   difficulty_min: 1
   description: "Cyborg Agitators, Radicals and Vox Engines appear."
   modifiers: {heavy_pen: +0.30, strong_primary: +0.30, stagger_primary: +0.20}
+  effect_match: ["CYBORGS"]   # the galactic map calls the effect "CYBORGS"
   note: "Cyborg Legion fields tougher infantry and Vox Engines. Strong primaries and anti-tank for the Vox Engine."
   source: https://helldivers.wiki.gg/wiki/Cyborg_Legion
+- id: botnet_squadron
+  group: forces
+  display_name: "Botnet Squadron"
+  faction: automatons
+  difficulty_min: 1
+  description: "Flying Autonomous Strafer drones appear."
+  modifiers: {high_rof_ballistic: +0.30, ranged: +0.30, light_pen: +0.20, energy: +0.20}
+  note: "Autonomous Strafers strafe from the air. Volume fire and tracking weapons bring them down; don't fight in the open."
+  source: https://helldivers.wiki.gg/wiki/Botnet_Squadron
 - id: hulk_surge
   group: forces
   display_name: "Hulk Surge"
