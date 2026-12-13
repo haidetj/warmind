@@ -53,6 +53,20 @@ so syncs and the live war can also be run and tested from a session.
   `window.wmGalaxyFront`), the map, the planet-by-planet list folded (`warPanel(full, noMO, folded)`), then the HQ panel
   (rooms' orders, medals in play). `loadGalaxy()` shares one /api/galaxy fetch.
 
+## UI conventions (keep them when adding screens)
+- Nav: five tabs by flow: Home (the war: Major Order card, fronts, map, rooms' orders, medals) · Table (tonight's
+  table) · Intel (enemies) · Squad (sub-tabs War tables / War rooms / Roster; `?tab=tables|rooms|roster`, remembered in
+  `wm_squadsub`) · Me (profile, Tuning, loadouts, stats, record, then More: Locker, Logic, Costs). `?logic`, `?locker`
+  and `?costs` light up Me; `?room=` and `?roster=` light up Squad.
+- Buttons have three levels: `.btn.primary` is the ONE main action of a panel; `.btn` (often `.sm`) secondary;
+  `.btn.ghost` tertiary (links, sign out, leave, remove). Anything that isn't part of the flow goes in a ⋮ `kebab()`
+  menu (it floats at the top of the page while open). Tags (`tag()`) are labels, never controls: flat tint, no border.
+- Long or rarely needed content folds (`details.fold`): the gear checklist starts closed (its "Step 1" header is
+  highlighted until gear is set), a seat's stat read, rename / other device / leave, the planet-by-planet list.
+- New divers: Home shows "New here?" (`startStrip`: profile, then a war table) until both are done or it's dismissed.
+- War table header: name + status/role/room tags, one line of facts (code, divers, clock), Invite + ⋮ (Manual, Feedback,
+  All war tables, war room, Fold), then only flow strips: operation, debrief call to action, Go / No-Go.
+
 ## WARMIND thinks (AI planner, `app/mind.py`)
 After the rules engine fills the kits, one Claude call per distinct squad + mission +
 reroll re-picks them with the full context (mission, hazards, modifiers, oaths, mode,
@@ -85,7 +99,7 @@ busiest planets); and app data for every item the question names (`askwm._items_
 distinctive word). Signed-in only; caps `WARMIND_ASK_PER_DIVER_DAY` (30) / `WARMIND_ASK_PER_DAY` (200). The
 conversation stays in the tab (sessionStorage, last 6 turns sent). At a war table the suggested questions are about its mission, front, planet and kit.
 
-## Logic tab (`?logic`, 🧠 in the nav) and the journey test
+## Logic page (`?logic`, Me → More) and the journey test
 `app/warmind/data/logic.yaml` is WARMIND's decision system and user journeys as data: the system map (inputs → decide →
 remember → show, each node typed user / llm / rules / db / external), the decision pipelines step by step (with the code
 that does each, LLM cost kinds and fallbacks), the hard-coded concepts, the journeys (persona, goal, business value,

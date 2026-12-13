@@ -15762,3 +15762,24 @@ Object.assign(window.WM_I18N.dict.en, {
 });
 for (const [l, v] of Object.entries({"es": {"war.byplanet": "Planeta por planeta", "war.f.held": "en manos", "war.f.fronts": "frentes", "war.f.divers": "soldados", "war.f.defences": "{n} en defensa"}, "pt": {"war.byplanet": "Planeta a planeta", "war.f.held": "dominados", "war.f.fronts": "frentes", "war.f.divers": "soldados", "war.f.defences": "{n} em defesa"}, "fr": {"war.byplanet": "Planète par planète", "war.f.held": "tenues", "war.f.fronts": "fronts", "war.f.divers": "soldats", "war.f.defences": "{n} en défense"}, "de": {"war.byplanet": "Planet für Planet", "war.f.held": "gehalten", "war.f.fronts": "Fronten", "war.f.divers": "Soldaten", "war.f.defences": "{n} in Verteidigung"}, "it": {"war.byplanet": "Pianeta per pianeta", "war.f.held": "tenuti", "war.f.fronts": "fronti", "war.f.divers": "soldati", "war.f.defences": "{n} in difesa"}, "pl": {"war.byplanet": "Planeta po planecie", "war.f.held": "w rękach", "war.f.fronts": "fronty", "war.f.divers": "żołnierze", "war.f.defences": "{n} w obronie"}, "ru": {"war.byplanet": "По планетам", "war.f.held": "захвачено", "war.f.fronts": "фронтов", "war.f.divers": "бойцов", "war.f.defences": "{n} в обороне"}, "ja": {"war.byplanet": "惑星ごと", "war.f.held": "支配", "war.f.fronts": "前線", "war.f.divers": "兵士", "war.f.defences": "{n}防衛中"}, "ko": {"war.byplanet": "행성별", "war.f.held": "점령", "war.f.fronts": "전선", "war.f.divers": "병사", "war.f.defences": "{n} 방어 중"}, "zh": {"war.byplanet": "逐个星球", "war.f.held": "占领", "war.f.fronts": "战线", "war.f.divers": "士兵", "war.f.defences": "{n} 防御中"}, "hu": {"war.byplanet": "Bolygónként", "war.f.held": "birtokolt", "war.f.fronts": "front", "war.f.divers": "katona", "war.f.defences": "{n} védekezik"}, "sv": {"war.byplanet": "Planet för planet", "war.f.held": "hålls", "war.f.fronts": "fronter", "war.f.divers": "soldater", "war.f.defences": "{n} försvaras"}, "nl": {"war.byplanet": "Per planeet", "war.f.held": "bezet", "war.f.fronts": "fronten", "war.f.divers": "soldaten", "war.f.defences": "{n} in verdediging"}, "tl": {"war.byplanet": "Bawat planeta", "war.f.held": "hawak", "war.f.fronts": "fronts", "war.f.divers": "divers", "war.f.defences": "{n} dinedepensahan"}, "pirate": {"war.byplanet": "Planet by planet", "war.f.held": "plundered", "war.f.fronts": "fronts", "war.f.divers": "swabs", "war.f.defences": "{n} under siege"}, "sq": {"war.byplanet": "Planet pas planeti", "war.f.held": "në zotërim", "war.f.fronts": "fronte", "war.f.divers": "ushtarë", "war.f.defences": "{n} në mbrojtje"}, "bs": {"war.byplanet": "Planeta po planeta", "war.f.held": "drže", "war.f.fronts": "fronta", "war.f.divers": "vojnika", "war.f.defences": "{n} u odbrani"}})) Object.assign(window.WM_I18N.dict[l], v);
 Object.assign(window.WM_I18N.dict.de, {"war.f.divers": "Diver"});
+Object.assign(window.WM_I18N.dict.en, {
+  "nav.squad": "Squad",
+  "nav.you": "Me",
+  "me.more": "More",
+  "me.more.locker": "Your gear, saved loadouts, stat history and record",
+  "me.more.logic": "How WARMIND decides, step by step",
+  "me.more.costs": "What the AI costs to run"
+});
+Object.assign(window.WM_I18N.dict.en, {
+  "me.read.fold": "Your stat read",
+  "me.more.seat": "More: rename, another device, leave"
+});
+Object.assign(window.WM_I18N.dict.en, {
+  "st.title": "New here?",
+  "st.hint": "Two steps and WARMIND builds kits that fit you. The rest of Home can wait.",
+  "st.profile": "Set up your profile (career read, gear)",
+  "st.profile.go": "Set up",
+  "st.table": "Start or join a war table",
+  "st.table.go": "War tables"
+});
+
