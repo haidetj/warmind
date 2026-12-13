@@ -594,12 +594,7 @@
   }
  },
  "CQC-73 Entrenchment Tool": {
-  "group": "Melee",
-  "img": "/img/cqc-73-entrenchment-tool.webp",
-  "stats": {
-   "damage": 165,
-   "rpm": 150
-  }
+  "group": "Other"
  },
  "CQC-9 Defoliation Tool": {
   "group": "Support Weapons",
@@ -1596,7 +1591,7 @@
   }
  },
  "MS-11 Solo Silo": {
-  "group": "Support Weapons",
+  "group": "Other",
   "icon": "/icons/ms-11-solo-silo.svg",
   "img": "/img/ms-11-solo-silo.webp",
   "permit": "Supply",
@@ -1959,7 +1954,6 @@
   "permit": "Supply",
   "stats": {
    "capacity": 3,
-   "damage": 500,
    "dps": 1600,
    "mags": 4,
    "reload": 5.15,
