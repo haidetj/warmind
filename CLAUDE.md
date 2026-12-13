@@ -64,6 +64,14 @@ so syncs and the live war can also be run and tested from a session.
 - Long or rarely needed content folds (`details.fold`): the gear checklist starts closed (its "Step 1" header is
   highlighted until gear is set), a seat's stat read, rename / other device / leave, the planet-by-planet list.
 - New divers: Home shows "New here?" (`startStrip`: profile, then a war table) until both are done or it's dismissed.
+- Each multi-page tab has one toggle on top of its pages (`sectionTabs("squad"|"me", active)`, sticky): Squad = War
+  tables · War rooms · Roster (also on a room and a diver's page), Me = Profile · Locker · Logic (also on Costs). No rows
+  of Home / Open locker / Roster buttons: the bottom nav and these toggles are the navigation.
+- Loading: short waits show `termLoading()` (a typing terminal line), then panels scan in (CSS `scanin` on Home, Intel,
+  Logic panels and cards); long work shows `lidar(h)` (a point-cloud terrain with scan waves): the full-screen
+  "building loadouts" overlay, the briefing's planner placeholder, and above every `workTicker` status line.
+- Text must not clip or break mid-word: item names carry `lang="en"` so they hyphenate; check new screens with a long
+  callsign / table name and in de / ru / hu at 360 px.
 - War table header: name + status/role/room tags, one line of facts (code, divers, clock), Invite + ⋮ (Manual, Feedback,
   All war tables, war room, Fold), then only flow strips: operation, debrief call to action, Go / No-Go.
 
