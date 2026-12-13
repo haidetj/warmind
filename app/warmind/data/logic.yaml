@@ -124,7 +124,7 @@ journeys:
     steps:
       - {actor: user, do: "Opens a WARMIND link (a table, a room, a profile)", sees: "A live card in Discord, then the sign-in gate (it says gear can wait)", nodes: [discord]}
       - {actor: user, do: "Signs in with callsign + PIN (a new callsign creates the profile)", sees: "Home: the Major Order, the front", nodes: [db_lockers], probe: {url: "/", expect: ".homepane[data-k=home] .panel"}}
-      - {actor: user, do: "Profile: the Get set up checklist (career, gear, PIN), one tap each", sees: "Three steps with what's done", nodes: [db_lockers], probe: {url: "/?tab=me", expect: ".sustep"}}
+      - {actor: user, do: "Home says New here? (two steps); Me: the Get set up checklist (career, gear, PIN), one tap each", sees: "Three steps with what's done", nodes: [db_lockers], probe: {url: "/?tab=me", expect: ".sustep"}}
       - {actor: llm, do: "Reads the career screenshot", sees: "Rates, play style, scorecard", nodes: [vision, db_lockers]}
       - {actor: user, do: "Marks gear: tap the warbonds owned, search to fine-tune, or 'I own everything' and fix later", sees: "The gear checklist with the warbond quick start", nodes: [db_lockers], probe: {url: "/?locker", expect: ".subtabs"}}
     friction: "Gear is still the longest step for a diver with a mix of warbonds and single Superstore buys."
@@ -140,7 +140,7 @@ journeys:
     value: "The core loop and the retention engine: every drop feeds stats, lessons and Tuning, which make the next kits better."
     metric: "Tables that reach a debrief; debriefs per mission; missions per operation; time from mission set to kits."
     steps:
-      - {actor: user, do: "Lead starts a war table (it defaults to the war room last opened) and shares the code", sees: "Tables tab, then the table", nodes: [db_tables], probe: {url: "/?tab=tables", expect: "#sq-name"}}
+      - {actor: user, do: "Lead starts a war table (it defaults to the war room last opened) and shares the code", sees: "Squad → War tables, then the table (Invite is the one big button; the rest is in ⋮)", nodes: [db_tables], probe: {url: "/?tab=tables", expect: "#sq-name"}}
       - {actor: user, do: "Divers join with their profile", sees: "Their seat; gear and stats come from the profile", nodes: [db_tables, db_lockers]}
       - {actor: user, do: "Lead sets the mission (planet from the live war) and oaths", sees: "The mission editor", nodes: [warfeed, choices]}
       - {actor: llm, do: "Engine fills the kits; WARMIND re-picks them", sees: "'Building your loadouts', then the briefing", nodes: [engine, planner, db_tables], probe: {url: "/?l={lid}", expect: ".cmd"}}
@@ -163,7 +163,7 @@ journeys:
     value: "Captures play outside squad night, so the profile stays current and room orders keep progressing."
     metric: "Logged drops per active diver per week."
     steps:
-      - {actor: user, do: "Profile → Log a drop: 1–4 screenshots, oaths, kit, war room (mission details optional)", sees: "The log dialog", nodes: [choices], probe: {url: "/?tab=me", expect: ".slogbtn"}}
+      - {actor: user, do: "Me → Log a drop: 1–4 screenshots, oaths, kit, war room (mission details optional)", sees: "The log dialog", nodes: [choices], probe: {url: "/?tab=me", expect: ".slogbtn"}}
       - {actor: llm, do: "Reads the board: the diver's column (or asks which one), the mission and planet", sees: "Which one is you?", nodes: [vision]}
       - {actor: rules, do: "Mission and front from the board (and the live war's planet); judges oaths; records the drop on the log seat", sees: "Drop logged: medals, review, lesson", nodes: [judge, writer, db_results, db_rooms, warfeed]}
     friction: "Endorse-only oaths can't be vouched for without a table."
@@ -223,7 +223,7 @@ journeys:
     value: "Social proof and friendly competition; feeds Discord sharing."
     metric: "Profile views; shares of diver cards."
     steps:
-      - {actor: user, do: "Opens the Roster, sorts by a rate", sees: "Divers ranked", nodes: [db_lockers], probe: {url: "/?tab=roster", expect: ".homepane[data-k=roster]"}}
+      - {actor: user, do: "Squad → Roster, sorts by a rate", sees: "Divers ranked", nodes: [db_lockers], probe: {url: "/?tab=roster", expect: ".homepane[data-k=roster]"}}
       - {actor: user, do: "Opens a diver", sees: "Their rates, enriched stats, medals, saved kits", nodes: [db_lockers, db_results]}
 
   - id: logic
@@ -233,7 +233,7 @@ journeys:
     value: "Explainability builds trust in the picks; the map doubles as the test plan."
     metric: "—"
     steps:
-      - {actor: user, do: "Opens Logic", sees: "The system map, pipelines, rules, journeys", nodes: [], probe: {url: "/?logic", expect: ".logic"}}
+      - {actor: user, do: "Me → More → Logic", sees: "The system map, pipelines, rules, journeys", nodes: [], probe: {url: "/?logic", expect: ".logic"}}
 
 # ------------------------------------------------------------------ the architect's read
 principles:

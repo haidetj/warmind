@@ -275,6 +275,26 @@
   }
   const meter = pct => el("div", { class: "meter", role: "img", "aria-label": pct + "%" }, [el("i", { style: "width:" + Math.max(0, Math.min(100, pct || 0)) + "%" })]);
   // The current Major Order as a fold: one line closed, briefing + tasks open.
+  // new here? the two things that get a diver into the loop: finish the profile, get to a war table.
+  // Shown until both are done (or dismissed); everything else on Home can wait.
+  async function startStrip() {
+    const L = store.locker(); if (!L) return null;
+    try { if (localStorage.getItem("wm_start_done")) return null; } catch (e) {}
+    let lk; try { lk = await lget("/api/locker/" + L.id); } catch (e) { return null; }
+    let hasTable = false; try { hasTable = !!localStorage.getItem("wm_last_lobby"); } catch (e) {}
+    const prof = (lk.history || []).length > 0 && lk.gear_set;
+    if (prof && hasTable) { try { localStorage.setItem("wm_start_done", "1"); } catch (e) {} return null; }
+    const step = (done, n, title, href, cta, primary) => el("div", { class: "ststep" + (done ? " done" : "") }, [el("span", { class: "sudot" }, [done ? "✓" : String(n)]),
+      el("b", {}, [title]), done ? null : el("a", { class: "btn sm" + (primary ? " primary" : ""), href: href }, [cta])]);
+    const x = el("button", { type: "button", class: "btn sm ghost", "aria-label": t("gf.done") }, ["×"]);
+    const card = panel("GO-01", t("st.title"), { tone: "amber" }, [
+      el("div", { class: "hint", style: "margin:0 0 8px" }, [t("st.hint")]),
+      step(prof, 1, t("st.profile"), "/?tab=me", t("st.profile.go"), !prof),
+      step(hasTable, 2, t("st.table"), "/?tab=tables", t("st.table.go"), prof && !hasTable),
+      el("div", { class: "btnrow", style: "margin-top:4px;justify-content:flex-end" }, [x])]);
+    x.onclick = () => { try { localStorage.setItem("wm_start_done", "1"); } catch (e) {} card.remove(); };
+    iconize(card); return card;
+  }
   // the war card: each Major Order as one short line (title, time left, progress; tap for the tasks), then
   // where each front stands; a front tile zooms the map to it
   function warBrief() {
@@ -529,43 +549,42 @@
   // always at the bottom of every page: your profile, the table you're on (or were last on),
   // war tables, war rooms, the roster. On home it switches tabs in place.
   let homeShow = null;   // set by renderHome: switch a home tab without reloading
+  // five tabs, by flow: Home (the war) · Table (tonight) · Intel (the enemy) · Squad (tables, rooms, roster) · Me
+  const SQUAD_SUBS = ["tables", "rooms", "roster"];
   function navHere() {
     if (LID) return "table";
-    if (LOCKER_PAGE) return "me";
-    if (ROSTER_PAGE) return "roster";
-    if (LOGIC_PAGE) return "logic";
+    if (LOCKER_PAGE || LOGIC_PAGE) return "me";
+    if (ROSTER_PAGE || ROOM_ID) return "squad";
     if (INTEL_PAGE) return "intel";
-    if (ROOM_ID) return "rooms";
-    if (COSTS_PAGE) return "";
+    if (COSTS_PAGE) return "me";
     const k = new URLSearchParams(location.search).get("tab") || "home";
-    return k === "front" ? "home" : k;
+    return k === "front" ? "home" : SQUAD_SUBS.includes(k) ? "squad" : k;
   }
   function appNav() {
     let old = document.querySelector(".appnav"); if (old) old.remove();
     let last = null; try { last = JSON.parse(localStorage.getItem("wm_last_lobby") || "null"); } catch (e) {}
     const tableId = LID || (last && last.id), tableName = LID ? (STATE && STATE.name) || (last && last.name) : last && last.name;
     const here = navHere();
+    let sq = "tables"; try { sq = localStorage.getItem("wm_squadsub") || "tables"; } catch (e) {}
     const items = [
       ["home", "⌂", t("nav.home"), "/"],
       ["table", "⚔", t("nav.table"), tableId ? "/?l=" + tableId : "/?tab=tables", tableId ? tableName || "" : t("nav.table.none")],
-      ["me", "◉", has("nav.me") ? t("nav.me") : t("ht.me"), "/?tab=me"],
-      ["tables", "▦", t("nav.tables"), "/?tab=tables"],
-      ["rooms", "⚓", t("nav.rooms"), "/?tab=rooms"],
-      ["roster", "☰", has("nav.roster") ? t("nav.roster") : t("ros.title"), "/?tab=roster"],
       ["intel", "☠", t("nav.intel"), "/?intel"],
-      ["logic", "🧠", t("nav.logic"), "/?logic"],
+      ["squad", "⚓", t("nav.squad"), "/?tab=" + (SQUAD_SUBS.includes(sq) ? sq : "tables")],
+      ["me", "◉", t("nav.you"), "/?tab=me"],
     ];
     const nav = el("nav", { class: "appnav", "aria-label": t("nav.label") }, items.map(([k, ic, label, href, sub]) => {
       const a = el("a", { href: href, class: "an-" + k, "aria-current": k === here ? "page" : null }, [
         el("span", { class: "ic", "aria-hidden": "true" }, [ic]), el("b", {}, [label]), sub != null ? el("small", {}, [sub]) : null]);
       a.onclick = e => {   // on home, the home tabs switch in place
-        if (homeShow && !LID && !LOCKER_PAGE && !ROSTER_PAGE && !ROOM_ID && !COSTS_PAGE && ["home", "me", "tables", "rooms", "roster"].includes(k)) {
+        if (homeShow && !LID && !LOCKER_PAGE && !ROSTER_PAGE && !ROOM_ID && !COSTS_PAGE && !LOGIC_PAGE && !INTEL_PAGE && ["home", "me", "squad"].includes(k)) {
           e.preventDefault(); homeShow(k); window.scrollTo(0, 0); markNav(k); }
       };
       return a; }));
     document.body.appendChild(nav); document.body.classList.add("hasnav");
   }
-  function markNav(k) { document.querySelectorAll(".appnav a").forEach(a => a.setAttribute("aria-current", a.classList.contains("an-" + k) ? "page" : "false")); }
+  function markNav(k) { if (SQUAD_SUBS.includes(k)) k = "squad";
+    document.querySelectorAll(".appnav a").forEach(a => a.setAttribute("aria-current", a.classList.contains("an-" + k) ? "page" : "false")); }
 
   // ======================================================================= who you are
   // the profile's war tables (made or joined) come back to any device it signs in on
@@ -682,42 +701,54 @@
     // Home in three tabs: Welcome (who you are, how it works) / Front (the live war) / War tables
     // you land on your profile; the war, your rooms, your tables and the welcome sit beside it
     // the bottom nav is the only nav: Home (the war, your rooms' orders, medals in play), Profile, War tables, War rooms, Roster
-    const HT = [["home", t("nav.home")], ["me", t("ht.me")], ["tables", t("ht.tables")], ["rooms", t("ht.rooms")], ["roster", t("ros.title")]];
+    // top panes: Home, Me, Squad; Squad has sub-tabs: War tables · War rooms · Roster (?tab=tables|rooms|roster)
     let ht = new URLSearchParams(location.search).get("tab") || "home";
     if (ht === "front") ht = "home";
-    if (!HT.some(x => x[0] === ht)) ht = "home";
-    const tabs = el("div", { class: "seg hometabs", role: "tablist" });
+    let sub = "tables"; try { sub = localStorage.getItem("wm_squadsub") || "tables"; } catch (e) {}
+    if (SQUAD_SUBS.includes(ht)) { sub = ht; ht = "squad"; }
+    if (!["home", "me", "squad"].includes(ht)) ht = "home";
+    if (!SQUAD_SUBS.includes(sub)) sub = "tables";
     const panes = {};
-    HT.forEach(([k, label]) => {
-      const b = el("button", { type: "button", role: "tab", "data-k": k }, [label]);
-      b.onclick = () => show(k); tabs.appendChild(b);
-      panes[k] = el("div", { class: "stack homepane", "data-k": k });
-    });
+    ["home", "me", "squad"].forEach(k => { panes[k] = el("div", { class: "stack homepane", "data-k": k }); });
+    const subSeg = el("div", { class: "seg sqseg", role: "tablist" });
+    [["tables", t("ht.tables")], ["rooms", t("ht.rooms")], ["roster", t("ros.title")]].forEach(([k, label]) => {
+      const b = el("button", { type: "button", role: "tab", "data-k": k }, [label]); b.onclick = () => show(k); subSeg.appendChild(b);
+      panes[k] = el("div", { class: "stack homepane sqsub", "data-k": k }); });
+    panes.squad.append(subSeg, panes.tables, panes.rooms, panes.roster);
     let rosterLoaded = false;
-    const show = k => { ht = k; try { localStorage.setItem("wm_hometab", k); } catch (e) {}
+    const show = k => {
+      if (SQUAD_SUBS.includes(k)) { sub = k; k = "squad"; }
+      ht = k; try { localStorage.setItem("wm_hometab", k); if (k === "squad") localStorage.setItem("wm_squadsub", sub); } catch (e) {}
       markNav(k);
-      try { history.replaceState(null, "", k === "home" ? "/" : "/?tab=" + k); } catch (e) {}   // back links return to this tab
-      tabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k)));
-      Object.keys(panes).forEach(x => { panes[x].hidden = x !== k; });
-      if (k === "roster" && !rosterLoaded) { rosterLoaded = true; rosterPane(panes.roster); } };
-    HT.forEach(([k]) => app.appendChild(panes[k]));
+      try { history.replaceState(null, "", k === "home" ? "/" : "/?tab=" + (k === "squad" ? sub : k)); } catch (e) {}   // back links return to this tab
+      ["home", "me", "squad"].forEach(x => { panes[x].hidden = x !== k; });
+      SQUAD_SUBS.forEach(x => { panes[x].hidden = x !== sub; });
+      subSeg.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === sub)));
+      const sqa = document.querySelector(".appnav a.an-squad"); if (sqa) sqa.setAttribute("href", "/?tab=" + sub);
+      if (k === "squad" && sub === "roster" && !rosterLoaded) { rosterLoaded = true; rosterPane(panes.roster); } };
+    ["home", "me", "squad"].forEach(k => app.appendChild(panes[k]));
     homeShow = show;
 
     // --- Home: the Major Order, your war rooms' standing orders, the medals in play at your tables, the front
     const how = el("button", { class: "btn sm", type: "button" }, ["? " + t("home.how")]);
     how.onclick = howModal;
     homePane(panes.home);
-    profilePane(panes.me);
+    profilePane(panes.me).then(() => panes.me.appendChild(panel("ME-09", t("me.more"), {}, [
+      el("div", { class: "morelinks" }, [
+        el("a", { class: "morelink", href: "/?locker" }, [el("b", {}, ["🗄 " + t("lk.open")]), el("small", {}, [t("me.more.locker")])]),
+        el("a", { class: "morelink", href: "/?logic" }, [el("b", {}, ["🧠 " + t("nav.logic")]), el("small", {}, [t("me.more.logic")])]),
+        el("a", { class: "morelink", href: "/?costs" }, [el("b", {}, ["⛽ " + t("cost.title")]), el("small", {}, [t("me.more.costs")])])])])));
 
     // --- the war at a glance: the Major Order (tap for detail) and each front, then the map; the
     // planet-by-planet list stays folded under it
     panes.home.insertBefore(warBrief(), panes.home.firstChild);
+    startStrip().then(s => { if (s) panes.home.insertBefore(s, panes.home.firstChild); });
     panes.home.insertBefore(galaxyPanel(), panes.home.children[1] || null);
     panes.home.insertBefore(warPanel(true, true, true), panes.home.children[2] || null);
     const fmFold2 = el("details", { class: "fold panel fmfold", style: "padding:0" }, [el("summary", {}, ["▤ " + t("gl.title") + " — " + t("gl.teaser")])]);
     fmFold2.addEventListener("toggle", () => { if (fmFold2.open && fmFold2.children.length < 2) fmFold2.appendChild(manualBody()); });
     panes.home.appendChild(fmFold2);
-    panes.home.appendChild(el("div", { class: "btnrow", style: "justify-content:center" }, [how, feedbackBtn(), el("a", { class: "btn sm", href: "/?costs" }, ["⛽ " + t("cost.title")])]));
+    panes.home.appendChild(el("div", { class: "btnrow", style: "justify-content:center" }, [how, feedbackBtn()]));
     if (META.vision && META.vision.mock) panes.home.appendChild(el("div", { class: "alert" }, [el("b", {}, [t("alert.mock.t")]), t("alert.mock")]));
 
     // --- War rooms: the squad's lasting homes
@@ -1133,7 +1164,7 @@
       const meta = [l.players === 1 ? t("home.meta.diver") : t("home.meta.divers", { n: l.players }) + (l.squad_size ? " / " + l.squad_size : ""),
         l.mission_name || t("home.meta.nomission"), l.mode ? t("mode." + l.mode) : null].filter(Boolean).join(" · ");
       const resume = el("a", { class: "btn sm", href: "/?l=" + encodeURIComponent(l.id) }, [t("home.resume")]);
-      const forget = el("button", { class: "btn sm red", type: "button", title: t("home.forget"), "aria-label": t("home.forget") }, ["×"]);
+      const forget = el("button", { class: "btn sm ghost red forget", type: "button", title: t("home.forget"), "aria-label": t("home.forget") }, ["×"]);
       const row = el("div", { class: "lrow" }, [
         el("div", { style: "min-width:0" }, [el("div", { class: "nm" }, [l.name || "Squad"]), el("div", { class: "mt" }, [meta])]),
         statusTag(l.status), tag(owned.has(l.id) ? "amber" : "cyan", owned.has(l.id) ? t("common.creator") : t("common.diver")), resume, forget,
@@ -1432,34 +1463,47 @@
   // ----------------------------------------------------------------- command header
   function commandPanel(ph) {
     const link = location.origin + "/?l=" + LID;
-    const inv = el("button", { class: "btn primary", type: "button" }, [t("cmd.invite")]);
+    const inv = el("button", { class: "btn primary", type: "button" }, ["⧉ " + t("cmd.invite")]);
     inv.onclick = () => copy(link, t("dc.copied"));
     const role = isCreator() ? tag("amber", t("common.creator")) : myPlayer() ? tag("cyan", t("common.diver")) : null;
-    const fm = el("button", { class: "btn sm fmbtn", type: "button" }, ["▤ " + t("gl.short")]);
-    fm.onclick = () => guardGear(() => setTab(5, true));
     const status = ph.active < 0 ? t("phase.4") + " ✓" : t("phase." + (ph.active + 1));
+    // everything that isn't tonight's flow lives in one menu: manual, feedback, the other tables, fold, war room
+    const st = STATE.status || "open", r = STATE.room, items = [];
+    items.push(["▤ " + t("gl.short"), "", () => guardGear(() => setTab(5, true))]);
+    items.push(["✎ " + t("fb.button"), "", openFeedback]);
+    items.push(["▦ " + t("cmd.home"), "", () => guardGear(() => { location.href = "/?tab=tables"; })]);
+    if (isCreator()) {
+      items.push([r ? "⇄ " + t("room.move") : "⚓ " + t("room.attach"), "", () => roomPickDialog(r ? r.id : "")]);
+      if (r && STATE.mission && STATE.mission.mission_id) items.push(["★ " + t("room.adopt"), "", async () => {
+        try { await rpost("/api/room/" + r.id + "/mission", { mission: STATE.mission }); toast(t("room.adopted", { room: r.name })); } catch (e) { toast(e.message); } }]);
+      items.push([st === "folded" ? t("tbl.unfold") : t("tbl.fold"), st === "folded" ? "" : "red", () => toggleFold(st)]);
+    }
+    const bl = backLink();
+    const met = STATE.created_at ? (() => { const end = STATE.ended_at;   // folded or done: the clock stops there
+      const n = el("span", { class: "met" + (end ? " stopped" : ""), title: end ? t(STATE.status === "folded" ? "cmd.met.folded" : "cmd.met.done") : t("cmd.met") },
+        [end ? "MET ■ " : "MET T+", nixie(metText(STATE.created_at, end))]);
+      clearInterval(metTimer);
+      if (!end) metTimer = setInterval(() => { if (!n.isConnected) return clearInterval(metTimer); n.lastChild.replaceWith(nixie(metText(STATE.created_at))); }, 1000);
+      return n; })() : null;
     return panel(t("cmd.pid"), t("cmd.title"), { status: status, statusKind: ph.active < 0 ? "ok" : "warn" }, [
-      el("div", { class: "cmd" }, [el("div", { class: "top" }, [
-        el("div", { class: "who" }, [el("div", { class: "big" }, [STATE.name || "Squad"]),
-          el("div", { class: "code" }, [t("cmd.code") + ": ", (() => { const b = el("button", { type: "button", class: "codebtn", title: t("common.copy") }, [LID]);
-            b.onclick = () => copy(LID, t("cmd.code.copied")); return b; })()])]),
-        el("div", { class: "acts" }, [backLink(), role, inv, fm, feedbackBtn(), homeLink()]),
-      ])]),
-      el("div", { class: "uplink", "aria-hidden": "true" }, [
-        el("span", { class: "ok" }, ["● " + t("cmd.uplink")]),
-        el("span", {}, ["SEC-" + LID.slice(0, 4).toUpperCase()]),
-        el("span", {}, [STATE.players.length + "/" + ((STATE.readiness || {}).expected || STATE.players.length) + " " + t("cmd.divers")]),
-        STATE.created_at ? (() => { const end = STATE.ended_at;   // folded or done: the clock stops there
-          const n = el("span", { class: "met" + (end ? " stopped" : ""), title: end ? t(STATE.status === "folded" ? "cmd.met.folded" : "cmd.met.done") : t("cmd.met") },
-            [end ? "MET ■ " : "MET T+", nixie(metText(STATE.created_at, end))]);
-          clearInterval(metTimer);
-          if (!end) metTimer = setInterval(() => { if (!n.isConnected) return clearInterval(metTimer); n.lastChild.replaceWith(nixie(metText(STATE.created_at))); }, 1000);
-          return n; })() : el("span", { class: "clock" }, [new Date().toISOString().slice(11, 16) + " UTC"]),
+      el("div", { class: "cmd" }, [
+        el("div", { class: "cmdhd" }, [el("div", { class: "big" }, [STATE.name || "Squad"]), el("div", { class: "cmdtags" }, [statusTag(st), role, r ? el("a", { class: "roomchip", href: "/?room=" + r.id + fromHere() }, ["⚓ ", el("b", {}, [r.name])]) : null])]),
+        el("div", { class: "uplink" }, [
+          el("span", {}, [t("cmd.code") + " ", (() => { const b = el("button", { type: "button", class: "codebtn", title: t("common.copy") }, [LID]);
+            b.onclick = () => copy(LID, t("cmd.code.copied")); return b; })()]),
+          el("span", {}, [STATE.players.length + "/" + ((STATE.readiness || {}).expected || STATE.players.length) + " " + t("cmd.divers")]), met]),
+        el("div", { class: "cmdacts" }, [bl, inv, kebab(items)]),
       ]),
-      foldRow(), opStrip(), debriefCta(), roomChip(), ["open"].indexOf(STATE.status || "open") < 0 ? null : goStrip(),   // Go / No-Go is for before the drop
-      // the Major Order lives on Home; here only an order this mission works toward (its front or its planet)
-      ...((WAR && WAR.orders) || []).filter(moForTable).slice(0, 1).map(moStrip),
+      st === "folded" ? el("div", { class: "hint", style: "margin:8px 0 0" }, [t("tbl.folded.hint")]) : st === "done" ? el("div", { class: "hint", style: "margin:8px 0 0" }, [t("tbl.done.hint")]) : null,
+      opStrip(), debriefCta(), st === "open" ? goStrip() : null,   // Go / No-Go is for before the drop
+      // the Major Order lives on Home; here only one this mission works toward, short (tap for the tasks)
+      ...((WAR && WAR.orders) || []).filter(moForTable).slice(0, 1).map(moCard),
     ]);
+  }
+  async function toggleFold(st) {
+    if (st !== "folded" && !confirm(t("tbl.fold.q"))) return;
+    try { STATE = await jpost("/api/lobby/" + LID + "/fold", { fold: st !== "folded" }, store.creator(LID)); lastSig = JSON.stringify(STATE); render(); toast(t(st === "folded" ? "tbl.unfolded" : "tbl.folded.toast")); }
+    catch (e) { toast(e.message); }
   }
   function moForTable(o) {
     const m = STATE.mission || {}; if (!m.faction && !m.planet_name) return false;
@@ -1546,37 +1590,6 @@
           ...(dv.oaths || []).map(o => tag(o.passed ? "green" : o.passed === false ? "red" : "", (o.passed ? "✓ " : o.passed === false ? "✗ " : "? ") + (o.name || o.oath) + (o.medal ? " · 🎖" : "")))])))])));
     }
     return kids.length ? el("div", { class: "oppanel" }, kids) : null;
-  }
-  function foldRow() {
-    const st = STATE.status || "open", kids = [statusTag(st)];
-    if (isCreator()) {
-      const b = el("button", { class: "btn sm" + (st === "folded" ? " primary" : ""), type: "button" }, [st === "folded" ? t("tbl.unfold") : t("tbl.fold")]);
-      b.onclick = async () => { if (st !== "folded" && !confirm(t("tbl.fold.q"))) return; b.disabled = true;
-        try { STATE = await jpost("/api/lobby/" + LID + "/fold", { fold: st !== "folded" }, store.creator(LID)); lastSig = JSON.stringify(STATE); render(); toast(t(st === "folded" ? "tbl.unfolded" : "tbl.folded.toast")); }
-        catch (e) { toast(e.message); b.disabled = false; } };
-      kids.push(b);
-    }
-    if (st === "folded") kids.push(el("span", { class: "hint", style: "margin:0" }, [t("tbl.folded.hint")]));
-    else if (st === "done") kids.push(el("span", { class: "hint", style: "margin:0" }, [t("tbl.done.hint")]));
-    return el("div", { class: "foldrow" }, kids);
-  }
-
-  // which war room this table belongs to; the creator can attribute it (or move it)
-  function roomChip() {
-    const r = STATE.room;
-    const kids = [];
-    if (r) kids.push(el("a", { class: "roomchip", href: "/?room=" + r.id + fromHere() }, ["⚓ ", el("b", {}, [r.name]), el("span", {}, [" · " + r.ship])]));
-    if (isCreator()) {
-      const b = el("button", { class: "btn sm", type: "button" }, [r ? "⇄ " + t("room.move") : "⚓ " + t("room.attach")]);
-      b.onclick = () => roomPickDialog(r ? r.id : "");
-      kids.push(b);
-      if (r && STATE.mission && STATE.mission.mission_id) {
-        const mk = el("button", { class: "btn sm", type: "button", title: t("room.adopt.hint") }, ["★ " + t("room.adopt")]);
-        mk.onclick = async () => { mk.disabled = true; try { await rpost("/api/room/" + r.id + "/mission", { mission: STATE.mission }); toast(t("room.adopted", { room: r.name })); } catch (e) { toast(e.message); } mk.disabled = false; };
-        kids.push(mk);
-      }
-    }
-    return kids.length ? el("div", { class: "roomline" }, kids) : null;
   }
   async function roomPickDialog(cur) {
     const rs = await loadRooms();
@@ -1770,7 +1783,8 @@
     const kids = [];
     if (gear && !p.gear_confirmed) kids.push(gear);             // gear-first until it's set
     kids.push(el("div", { class: "hint", style: "margin-top:0" }, [tp(p.style_note_i18n, p.style_note)]));
-    if (p.has_stats) kids.push(statBlock(p)); else kids.push(el("div", { class: "hint" }, [t("me.noread")]));
+    if (p.has_stats) kids.push(el("details", { class: "fold" }, [el("summary", {}, [t("me.read.fold")]), el("div", { class: "body" }, [statBlock(p)])]));
+    else kids.push(el("div", { class: "hint" }, [t("me.noread")]));
     kids.push(el("div", { class: "grid2", style: "margin-top:14px;align-items:end" }, [
       el("div", { class: "field" }, [el("label", { class: "label", for: "my-style" }, [t("me.style")]), styleSel]),
       el("div", { class: "field" }, [reread]),
@@ -1793,17 +1807,18 @@
       catch (e) { toast(e.message); } finally { busy = false; nameBtn.disabled = false; }
     };
     nameIn.onkeydown = e => { if (e.key === "Enter") nameBtn.click(); };
-    kids.push(el("div", { class: "grid2", style: "margin-top:14px;align-items:end" }, [
+    const more = [el("div", { class: "grid2", style: "align-items:end" }, [
       el("div", { class: "field" }, [el("label", { class: "label", for: "my-callsign" }, [t("me.callsign")]), nameIn]),
-      el("div", { class: "field" }, [nameBtn])]));
-    const dev = el("button", { class: "btn sm", type: "button" }, ["⇄ " + t("me.device")]);
+      el("div", { class: "field" }, [nameBtn])])];
+    const dev = el("button", { class: "btn sm ghost", type: "button" }, ["⇄ " + t("me.device")]);
     dev.onclick = () => copy(location.origin + "/?l=" + LID + "#me=" + p.id + "." + meRec().token, t("me.device.copied"));
-    const leaveB = el("button", { class: "btn sm red", type: "button" }, [t("tbl.leave")]);
+    const leaveB = el("button", { class: "btn sm ghost red", type: "button" }, [t("tbl.leave")]);
     leaveB.onclick = async () => { if (!confirm(t("tbl.leave.q"))) return;
       try { await api("/api/lobby/" + LID + "/player/" + p.id, { method: "DELETE", headers: { "x-token": meRec().token } });
         try { localStorage.removeItem("wm_me_" + LID); } catch (e) {}
         toast(t("tbl.left")); setTimeout(() => { location.href = "/?tab=tables"; }, 500); } catch (e) { toast(e.message); } };
-    kids.push(el("div", { class: "btnrow" }, [dev, leaveB]));
+    more.push(el("div", { class: "btnrow" }, [dev, leaveB]));
+    kids.push(el("details", { class: "fold", style: "margin-top:12px" }, [el("summary", {}, [t("me.more.seat")]), el("div", { class: "body" }, more)]));
     if (gear && p.gear_confirmed) {
       if (p.locker && store.locker()) kids.push(lockerLine());   // the checklist lives in the locker now
       else kids.push(gear);
@@ -1899,7 +1914,7 @@
     const owned = gearDraft[p.id] ? gearDraft[p.id].owned : new Set(saved);
     const unset = !p.gear_confirmed;
     const d = el("details", { class: "fold" + (unset ? " attn" : "") });
-    d.open = gearOpen[p.id] !== undefined ? gearOpen[p.id] : unset;
+    d.open = gearOpen[p.id] !== undefined ? gearOpen[p.id] : false;   // closed: the highlighted 'Step 1' header says it's waiting
     d.addEventListener("toggle", () => { gearOpen[p.id] = d.open; });
     d.appendChild(el("summary", {}, [unset ? t("gear2.step") : t("gear2.title")]));
     const body = el("div", { class: "body" }, [el("div", { class: "hint", style: "margin:0 0 8px" }, [t("gear2.hint")])]);
@@ -3067,8 +3082,8 @@
     pane.appendChild(body);
     try { LK = await lget("/api/locker/" + L.id); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); return; }
     body.innerHTML = "";
-    const out = el("button", { class: "btn sm", type: "button" }, [t("prof.signout")]); out.onclick = signOut;
-    const link = el("button", { class: "btn sm", type: "button" }, ["🔗 " + t("lk.copylink")]); link.onclick = () => copy(location.origin + "/?locker#locker=" + L.id + "." + L.key, t("lk.device.copied"));
+    const out = el("button", { class: "btn sm ghost", type: "button" }, [t("prof.signout")]); out.onclick = signOut;
+    const link = el("button", { class: "btn sm ghost", type: "button" }, ["🔗 " + t("lk.copylink")]); link.onclick = () => copy(location.origin + "/?locker#locker=" + L.id + "." + L.key, t("lk.device.copied"));
     const tune = el("button", { class: "btn sm", type: "button" }, ["◈ " + t("pq.tune")]); tune.onclick = () => profileChat(LK.callsign, LK.prefs, () => renderHome());
     const arm = armorSelect((LK.prefs || {}).armor_set, null, null);
     arm.onchange = async () => { try { await setWorn(arm.value); toast(arm.value ? t("arm.saved", { armor: arm.value }) : t("arm.cleared")); } catch (e) { toast(e.message); } };
@@ -3083,7 +3098,7 @@
           el("div", { class: "field" }, [el("span", { class: "label" }, [t("me.style")]), ss.sel, ss.hint]),
           el("div", { class: "field" }, [el("span", { class: "label" }, [t("me.role")]), rs.sel, rs.hint])]); })(),
       el("div", { class: "field", style: "margin-top:10px" }, [el("span", { class: "label" }, ["📌 " + t("arm.pick")]), searchable(arm, { pic: "img", title: t("arm.pick") })]),
-      el("div", { class: "btnrow" }, [el("a", { class: "btn sm primary", href: "/?locker" }, ["🗄 " + t("lk.open")]), link, out]),
+      el("div", { class: "btnrow" }, [el("a", { class: "btn sm", href: "/?locker" }, ["🗄 " + t("lk.open")]), link, out]),
     ]));
     const su = profileSetup(L); if (su) body.insertBefore(su, body.firstChild);
     const tun = lkTuning(); if (tun) body.appendChild(tun);
@@ -3263,12 +3278,19 @@
     const menu = el("div", { class: "kmenu", role: "menu" });
     const btn = el("button", { class: "kebab", type: "button", "aria-label": t("common.more"), "aria-haspopup": "menu", "aria-expanded": "false" }, ["⋮"]);
     const wrap = el("div", { class: "kwrap" }, [btn, menu]);
-    const close = () => { wrap.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", esc); };
-    const outside = e => { if (!wrap.contains(e.target)) close(); };
+    // open, the menu moves to the top of the page (under its button), so no panel, tab bar or blur layer covers it
+    const close = () => { wrap.classList.remove("open"); menu.classList.remove("float"); btn.setAttribute("aria-expanded", "false");
+      if (menu.parentNode !== wrap) wrap.appendChild(menu);
+      document.removeEventListener("click", outside, true); document.removeEventListener("keydown", esc); window.removeEventListener("scroll", close, true); };
+    const outside = e => { if (!wrap.contains(e.target) && !menu.contains(e.target)) close(); };
     const esc = e => { if (e.key === "Escape") { close(); btn.focus(); } };
     btn.onclick = e => { e.stopPropagation(); if (wrap.classList.contains("open")) return close();
       wrap.classList.add("open"); btn.setAttribute("aria-expanded", "true");
-      document.addEventListener("click", outside, true); document.addEventListener("keydown", esc); const f = menu.querySelector("button"); if (f) f.focus(); };
+      const r = btn.getBoundingClientRect(); document.body.appendChild(menu); menu.classList.add("float");
+      menu.style.top = Math.round(r.bottom + 4) + "px"; menu.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
+      const mh = menu.getBoundingClientRect().height; if (r.bottom + 4 + mh > innerHeight - 70 && r.top - 4 - mh > 0) menu.style.top = Math.round(r.top - 4 - mh) + "px";   // no room below: open upward
+      document.addEventListener("click", outside, true); document.addEventListener("keydown", esc); window.addEventListener("scroll", close, true);
+      const f = menu.querySelector("button"); if (f) f.focus(); };
     items.forEach(([k, cls, fn]) => { const b = el("button", { class: "kitem " + cls, type: "button", role: "menuitem" }, [has(k) ? t(k) : k]);
       b.onclick = () => { close(); fn(); }; menu.appendChild(b); });
     return wrap;
