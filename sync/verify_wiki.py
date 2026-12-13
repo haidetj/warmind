@@ -427,12 +427,12 @@ def armory() -> dict:
     for name, path in _fetch_files(want_imgs, IMAGES, "/img/", 300, trim=True).items():
         out[name]["img"] = path
     keep = {v["img"].rsplit("/", 1)[-1] for v in out.values() if v.get("img")}
-    for f in IMAGES.glob("*"):  # pictures of items we no longer have, or older formats
-        if f.name not in keep:
+    for f in IMAGES.glob("*"):  # pictures of items we no longer have, or older formats (files only: enemies/ lives here too)
+        if f.is_file() and f.name not in keep:
             f.unlink()
     n_icons = sum(1 for v in out.values() if v.get("icon"))
     n_imgs = sum(1 for v in out.values() if v.get("img"))
-    size = sum(f.stat().st_size for f in IMAGES.glob("*")) // 1024
+    size = sum(f.stat().st_size for f in IMAGES.glob("*") if f.is_file()) // 1024
     print(f"armory: {len(out)} items, {n_icons}/{len(want_icons)} stratagem icons, {n_imgs}/{len(want_imgs)} pictures ({size} KB)")
     return out
 
