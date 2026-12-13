@@ -48,6 +48,10 @@ so syncs and the live war can also be run and tested from a session.
   defence running out, close to liberation, supply line to an MO planet, where the divers are). Home draws it
   (`galaxyPanel`): a nearest-planet territory field (owner tint, sector borders), supply lines, liberation rings,
   MO stars, yellow focus rings; drag / pinch / wheel; tap a planet for its sheet and War table here.
+- Home order: the war card (`warBrief`: each Major Order as a short `moCard` — title, time left, progress, tap for the
+  tasks — then a tile per front: planets held, live fronts, divers, defences; a tile zooms the map to that front via
+  `window.wmGalaxyFront`), the map, the planet-by-planet list folded (`warPanel(full, noMO, folded)`), then the HQ panel
+  (rooms' orders, medals in play). `loadGalaxy()` shares one /api/galaxy fetch.
 
 ## WARMIND thinks (AI planner, `app/mind.py`)
 After the rules engine fills the kits, one Claude call per distinct squad + mission +
