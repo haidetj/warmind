@@ -583,6 +583,20 @@
       return a; }));
     document.body.appendChild(nav); document.body.classList.add("hasnav");
   }
+  // a tab's pages, as one toggle on top of each of them (Squad: war tables · war rooms · roster; Me: profile ·
+  // locker · logic). It replaces the old Home / Open locker / Roster buttons, which repeated the bottom nav.
+  const SECTION_TABS = { squad: [["tables", "ht.tables", "/?tab=tables"], ["rooms", "ht.rooms", "/?tab=rooms"], ["roster", "ros.title", "/?tab=roster"]],
+                         me: [["me", "ht.me", "/?tab=me"], ["locker", "lk.title", "/?locker"], ["logic", "nav.logic", "/?logic"]] };
+  function sectionTabs(group, active, onPick) {
+    const seg = el("div", { class: "seg sectabs", role: "tablist" });
+    SECTION_TABS[group].forEach(([k, lab, href]) => {
+      const b = el("button", { type: "button", role: "tab", "data-k": k, "aria-selected": String(k === active) }, [t(lab)]);
+      b.onclick = () => { if (onPick && onPick(k) !== false) return;
+        const go = () => { location.href = href; };
+        if (typeof gearDirty === "function" && gearDirty()) guardGear(go); else go(); };
+      seg.appendChild(b); });
+    return seg;
+  }
   function markNav(k) { if (SQUAD_SUBS.includes(k)) k = "squad";
     document.querySelectorAll(".appnav a").forEach(a => a.setAttribute("aria-current", a.classList.contains("an-" + k) ? "page" : "false")); }
 
@@ -710,10 +724,8 @@
     if (!SQUAD_SUBS.includes(sub)) sub = "tables";
     const panes = {};
     ["home", "me", "squad"].forEach(k => { panes[k] = el("div", { class: "stack homepane", "data-k": k }); });
-    const subSeg = el("div", { class: "seg sqseg", role: "tablist" });
-    [["tables", t("ht.tables")], ["rooms", t("ht.rooms")], ["roster", t("ros.title")]].forEach(([k, label]) => {
-      const b = el("button", { type: "button", role: "tab", "data-k": k }, [label]); b.onclick = () => show(k); subSeg.appendChild(b);
-      panes[k] = el("div", { class: "stack homepane sqsub", "data-k": k }); });
+    const subSeg = sectionTabs("squad", sub, k => { show(k); });
+    SQUAD_SUBS.forEach(k => { panes[k] = el("div", { class: "stack homepane sqsub", "data-k": k }); });
     panes.squad.append(subSeg, panes.tables, panes.rooms, panes.roster);
     let rosterLoaded = false;
     const show = k => {
@@ -733,6 +745,7 @@
     const how = el("button", { class: "btn sm", type: "button" }, ["? " + t("home.how")]);
     how.onclick = howModal;
     homePane(panes.home);
+    panes.me.appendChild(sectionTabs("me", "me", k => k === "me" ? undefined : false));
     profilePane(panes.me).then(() => panes.me.appendChild(panel("ME-09", t("me.more"), {}, [
       el("div", { class: "morelinks" }, [
         el("a", { class: "morelink", href: "/?locker" }, [el("b", {}, ["🗄 " + t("lk.open")]), el("small", {}, [t("me.more.locker")])]),
@@ -889,9 +902,8 @@
   const orderTitle = o => o.title || t("ord.k." + o.kind, { n: nf(o.target), planet: (o.params || {}).planet || "", min: (o.params || {}).min || "" });
   async function renderRoom() {
     app.innerHTML = ""; app.className = "stack";
-    const nav = el("div", { class: "lknav" }, [backLink(), el("a", { class: "btn sm", href: "/?tab=rooms" }, ["⌂ " + t("lk.homepage")]),
-      store.locker() ? el("a", { class: "btn sm", href: "/?locker" }, ["🗄 " + t("lk.open")]) : null, el("a", { class: "btn sm", href: "/?tab=roster" }, ["☰ " + t("ros.open")])]);
-    app.appendChild(nav);
+    const bl = backLink(); if (bl) app.appendChild(el("div", { class: "lknav" }, [bl]));
+    app.appendChild(sectionTabs("squad", "rooms"));
     const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
     app.appendChild(body);
     try { ROOM = await rget(ROOM_ID); }
@@ -3221,10 +3233,9 @@
     const go = href => e => { if (!gearDirty()) return; e.preventDefault(); guardGear(() => { location.href = href; }); };
     let last = null; try { last = JSON.parse(localStorage.getItem("wm_last_lobby")); } catch (e) {}
     const from = new URLSearchParams(location.search).get("from") || (last && last.id);
-    const nav = el("div", { class: "lknav" });
-    if (from) { const a = el("a", { class: "btn primary sm", href: "/?l=" + from }, ["← " + t("lk.back", { name: (last && last.id === from && last.name) || from })]); a.onclick = go("/?l=" + from); nav.appendChild(a); }
-    const hm = el("a", { class: "btn sm", href: "/" }, ["⌂ " + t("lk.homepage")]); hm.onclick = go("/"); nav.appendChild(hm);
-    app.appendChild(nav);
+    if (from) { const a = el("a", { class: "btn primary sm", href: "/?l=" + from }, ["← " + t("lk.back", { name: (last && last.id === from && last.name) || from })]); a.onclick = go("/?l=" + from);
+      app.appendChild(el("div", { class: "lknav" }, [a])); }
+    app.appendChild(sectionTabs("me", "locker"));
     const home = el("a", { class: "btn sm", href: "/" }, [t("cmd.home")]);
     home.onclick = go("/");
     const head = editing
@@ -3734,6 +3745,7 @@
 
   async function renderLogic() {
     app.innerHTML = ""; app.className = "stack logic";
+    app.appendChild(sectionTabs("me", "logic"));
     const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
     app.appendChild(body);
     let L; try { L = await api("/api/logic"); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); return; }
@@ -3868,7 +3880,7 @@
 
   async function renderCosts() {
     app.innerHTML = ""; app.className = "stack";
-    app.appendChild(el("div", { class: "lknav" }, [el("a", { class: "btn sm", href: "/" }, ["⌂ " + t("lk.homepage")])]));
+    app.appendChild(sectionTabs("me", ""));
     const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
     app.appendChild(body);
     const load = async () => { try { paintCosts(body, await api("/api/costs")); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); } };
@@ -3953,12 +3965,10 @@
     return el("a", { class: "btn primary sm", href: f }, ["← " + t(k)]);
   }
   function rosNav(back) {
-    const nav = el("div", { class: "lknav" });
+    const nav = el("div", { class: "stack", style: "gap:8px" });
     const bl = back ? backLink() : null;
-    if (bl) nav.appendChild(bl);
-    else if (back) nav.appendChild(el("a", { class: "btn primary sm", href: "/?tab=roster" }, ["← " + t("ros.title")]));
-    nav.appendChild(el("a", { class: "btn sm", href: "/" }, ["⌂ " + t("lk.homepage")]));
-    if (store.locker()) nav.appendChild(el("a", { class: "btn sm", href: "/?locker" }, ["🗄 " + t("lk.open")]));
+    if (bl) nav.appendChild(el("div", { class: "lknav" }, [bl]));
+    nav.appendChild(sectionTabs("squad", "roster"));
     return nav;
   }
   async function renderRoster() {
