@@ -34,7 +34,7 @@ import httpx
 import budget
 import db
 import vision
-from warmind import ask as ask_mod, fronts, handling, kitrules, loader, modes, oaths, roles as roles_mod, scoring
+from warmind import intel, ask as ask_mod, fronts, handling, kitrules, loader, modes, oaths, roles as roles_mod, scoring
 from warmind.items import Pool
 from warmind.resolve import COMMANDO_SLOTS, boosters_banned, diver_excluded, resolve_squad
 
@@ -268,6 +268,9 @@ unless this mission or mode clearly calls for otherwise, and say so in that dive
 never spend a slot on one; plan around it.
 - Exactly four stratagems per diver, obeying the kit rules (one held support weapon, one backpack item, ...).
 - No stratagem twice in the squad: each one is brought by one diver only.
+- enemy_intel lists the enemies this mission brings (a specialized force's own units first) with their armour \
+and weak points from the wiki. Make sure the squad can hurt what matters: penetration above the armour of the \
+heavies, or weapons that reach their weak points; a why line may name the weak point a pick is for.
 - The front's spawners (bug holes, fabricators, warp ships) keep spawning until killed: at least two divers \
 need a way to kill them (a grenade that says "kills ...: yes/hard/outside/any", or an explosive weapon).
 - Across the squad: at least two divers who can kill heavies with their support weapon, at least one \
@@ -315,6 +318,11 @@ def _mission_block(session, mission: dict, directive) -> dict:
         "engine_notes": directive.notes,
         "front": ({k: v for k, v in (fronts.front(session.faction) or {}).items() if k != "structure"}
                   | {"squad_spawner_killers": (directive.front or {}).get("closers")}) if fronts.front(session.faction) else None,
+        # the enemies this mission brings (the chosen forces' own units first), their armour and weak points (wiki):
+        # pick weapons whose penetration beats the armour that matters, or that reach the weak points
+        "enemy_intel": intel.brief(session.faction, session.difficulty,
+                                   [om[x]["display_name"] for x in session.operation_modifiers
+                                    if x in om and om[x].get("group") == "forces"]) or None,
     }
 
 

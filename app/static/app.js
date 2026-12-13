@@ -119,6 +119,7 @@
   const ROOM_ID = !LID && !LOCKER_PAGE && !ROSTER_PAGE ? new URLSearchParams(location.search).get("room") : null;
   const COSTS_PAGE = !LID && new URLSearchParams(location.search).has("costs");
   const LOGIC_PAGE = !LID && new URLSearchParams(location.search).has("logic");
+  const INTEL_PAGE = !LID && new URLSearchParams(location.search).has("intel");
   let META = null, STATE = null, pollT = null, busy = false, lastSig = "";
 
   // ======================================================================= i18n
@@ -178,7 +179,7 @@
       LANG = s.value;
       try { localStorage.setItem("wm_lang", LANG); } catch (e) {}
       document.documentElement.lang = LANG; s.setAttribute("aria-label", t("lang.label"));
-      if (LOGIC_PAGE) renderLogic(); else if (LOCKER_PAGE) renderLocker(); else if (ROSTER_PAGE) renderRoster(); else if (ROOM_ID) renderRoom(); else if (COSTS_PAGE) renderCosts(); else if (!LID) renderHome(); else if (STATE) { lastSig = ""; render(); }
+      if (LOGIC_PAGE) renderLogic(); else if (INTEL_PAGE) renderIntel(); else if (LOCKER_PAGE) renderLocker(); else if (ROSTER_PAGE) renderRoster(); else if (ROOM_ID) renderRoom(); else if (COSTS_PAGE) renderCosts(); else if (!LID) renderHome(); else if (STATE) { lastSig = ""; render(); }
     };
   }
 
@@ -453,7 +454,7 @@
   (async function boot() {
     META = await api("/api/meta");
     // you are your callsign: home, war tables and the locker need it; roster, rooms and costs are open to look at
-    if (!store.locker() && !ROSTER_PAGE && !ROOM_ID && !COSTS_PAGE && !LOGIC_PAGE) return renderGate();
+    if (!store.locker() && !ROSTER_PAGE && !ROOM_ID && !COSTS_PAGE && !LOGIC_PAGE && !INTEL_PAGE) return renderGate();
     if (store.locker()) await syncTables();
     appNav();
     if (LOCKER_PAGE) return renderLocker();
@@ -461,6 +462,7 @@
     if (ROOM_ID) return renderRoom();
     if (COSTS_PAGE) return renderCosts();
     if (LOGIC_PAGE) return renderLogic();
+    if (INTEL_PAGE) return renderIntel();
     if (!LID) return renderHome();
     startPolling();
     loadWar().then(w => { if (w && STATE && !busy) { lastSig = ""; tick(); } });
@@ -475,6 +477,7 @@
     if (LOCKER_PAGE) return "me";
     if (ROSTER_PAGE) return "roster";
     if (LOGIC_PAGE) return "logic";
+    if (INTEL_PAGE) return "intel";
     if (ROOM_ID) return "rooms";
     if (COSTS_PAGE) return "";
     const k = new URLSearchParams(location.search).get("tab") || "home";
@@ -488,10 +491,11 @@
     const items = [
       ["home", "⌂", t("nav.home"), "/"],
       ["table", "⚔", t("nav.table"), tableId ? "/?l=" + tableId : "/?tab=tables", tableId ? tableName || "" : t("nav.table.none")],
-      ["me", "◉", t("ht.me"), "/?tab=me"],
+      ["me", "◉", has("nav.me") ? t("nav.me") : t("ht.me"), "/?tab=me"],
       ["tables", "▦", t("nav.tables"), "/?tab=tables"],
       ["rooms", "⚓", t("nav.rooms"), "/?tab=rooms"],
-      ["roster", "☰", t("ros.title"), "/?tab=roster"],
+      ["roster", "☰", has("nav.roster") ? t("nav.roster") : t("ros.title"), "/?tab=roster"],
+      ["intel", "☠", t("nav.intel"), "/?intel"],
       ["logic", "🧠", t("nav.logic"), "/?logic"],
     ];
     const nav = el("nav", { class: "appnav", "aria-label": t("nav.label") }, items.map(([k, ic, label, href, sub]) => {
@@ -649,6 +653,7 @@
     profilePane(panes.me);
 
     // --- the front, under Home: each planet one tap from a war table
+    panes.home.appendChild(galaxyPanel());
     panes.home.appendChild(warPanel(true, true));
     const fmFold2 = el("details", { class: "fold panel fmfold", style: "padding:0" }, [el("summary", {}, ["▤ " + t("gl.title") + " — " + t("gl.teaser")])]);
     fmFold2.addEventListener("toggle", () => { if (fmFold2.open && fmFold2.children.length < 2) fmFold2.appendChild(manualBody()); });
@@ -2109,6 +2114,32 @@
       (m.planet_hazards || []).length ? ro(t("mis.hazards"), m.planet_hazards.map(id => ((META.hazards || []).find(h => h.id === id) || { name: id }).name).join(" · "), "wide") : null,
       (m.tactical_objectives || []).length ? ro(t("mis.tacticals"), m.tactical_objectives.map(id => ((META.tacticals || []).find(x => x.id === id) || { name: id }).name).join(" · "), "wide") : null,
     ]));
+    const strip = el("div", { class: "foestrip" }); R.misReadout.appendChild(strip);
+    foesFor(m).then(list => { if (!list.length) return;
+      strip.append(el("div", { class: "sub-h" }, ["☠ " + t("mis.foes")]), el("div", { class: "foes" }, list.map(e => {
+        const b = el("button", { type: "button", class: "foe" }, [intelPic(e.img), el("b", {}, [e.name]), (e.weak_points || []).length ? el("small", {}, ["⌖ " + e.weak_points[0]]) : null]);
+        b.onclick = () => enemyDialog(e); return b; })));
+      iconize(strip); }).catch(() => {});
+  }
+  // the enemies a mission brings: the chosen forces' signature units first, then the front's biggest threats
+  async function foesFor(m) {
+    const D = await loadIntel(), front = (D.fronts || {})[m.faction] || [];
+    const byName = n => front.find(e => e.name === n);
+    const out = [], seen = new Set();
+    const add = e => { if (e && !seen.has(e.name)) { seen.add(e.name); out.push(e); } };
+    (m.operation_modifiers || []).forEach(id => { const f = (META.op_modifiers || []).find(x => x.id === id); if (!f || f.group !== "forces") return;
+      const S = (D.subfactions || {})[f.name]; if (S) (S.signature || []).forEach(n => add(byName(n)));
+      else add(byName(f.name) || byName(f.name.slice(0, -1)) || byName(f.name.slice(0, -2))); });
+    front.filter(e => (e.min_difficulty || 1) <= (m.difficulty || 7) && !e.special)
+      .slice(0, Math.max(0, 8 - out.length)).forEach(add);
+    return out.slice(0, 10);
+  }
+  // a force's picture: its subfaction's emblem, or the enemy it names (Hive Lords -> Hive Lord)
+  async function forcePic(f) {
+    try { const D = await loadIntel(); const S = (D.subfactions || {})[f.name]; if (S && S.img) return S.img;
+      const all = [].concat(...Object.values(D.fronts || {}));
+      const e = all.find(x => x.name === f.name || x.name === f.name.slice(0, -1) || x.name === f.name.slice(0, -2)) || all.find(x => S && (S.signature || [])[0] === x.name);
+      return e && e.img; } catch (e) { return null; }
   }
 
   function missionEditor() {
@@ -2141,6 +2172,7 @@
       const cur = w.planets.find(p => p.name === draft.planet_name);
       if (cur) planetSel.value = String(cur.index);
       planetBlk.style.display = "";
+      fillOps();   // mark the forces live on this planet
       let pre = null; try { pre = localStorage.getItem("wm_preplanet_" + LID); } catch (e) {}
       const pp = pre && !draft.planet_name && w.planets.find(p => p.name === pre);
       if (pp) { planetSel.value = String(pp.index); planetSel.onchange(); try { localStorage.removeItem("wm_preplanet_" + LID); } catch (e) {} }
@@ -2155,6 +2187,7 @@
       paintHaz(); fillMissions(); fillTacticals(); fillOps();
       toast(t("war.filled", { faction: t("faction." + p.enemy), n: p.hazards.length + (p.effects || []).length }));
       planetInfo.textContent = [p.biome, p.sector, p.hazard_names.length ? p.hazard_names.join(", ") : t("war.nohaz"), p.progress != null ? t("war.liberation", { n: p.progress }) : null,
+        (p.forces || []).length ? "☠ " + p.forces.map(opName).join(", ") : null, (p.effect_names || []).length ? p.effect_names.join(", ") : null,
         p.dss ? "🛰 " + t("war.dss") + (p.dss.actions && p.dss.actions.length ? ": " + p.dss.actions.join(", ") : "") : null].filter(Boolean).join(" · ");
     };
 
@@ -2202,7 +2235,8 @@
       const dv = parseInt(diffSel.value, 10);
       const list = (META.op_modifiers || []).filter(x => (x.faction === "any" || x.faction === facSel.value) && dv >= x.dmin);
       draft.operation_modifiers = draft.operation_modifiers.filter(id => list.some(x => x.id === id));   // this front can't have it
-      const GROUPS = ["operation", "forces", "planet", "effect"];
+      const GROUPS = ["operation", "planet", "effect"];   // forces: their own block below (with pictures)
+      paintForces(list.filter(x => x.group === "forces"));
       const ordered = [];
       GROUPS.forEach(g => {
         const ids = list.filter(x => (x.group || "operation") === g).map(x => x.id).concat(g === "operation" ? ["__city", "__stealth"] : []);
@@ -2224,7 +2258,28 @@
       });
       paintOpsDesc();
     };
+    // specialized enemies (subfactions and threats like Hive Lords): picked from the planet's live effects, or by hand
+    const forces = el("div", { class: "forcechips" }), forcesNote = el("div", { class: "hint" });
+    function paintForces(list) {
+      forces.innerHTML = "";
+      const planet = ((WAR && WAR.planets) || []).find(p => p.name === draft.planet_name);
+      const live = new Set((planet && planet.forces) || []);
+      list = list.slice().sort((x, y) => (live.has(y.id) - live.has(x.id)) || ((draft.operation_modifiers.indexOf(y.id) >= 0) - (draft.operation_modifiers.indexOf(x.id) >= 0)));
+      list.forEach(f => {
+        const on = draft.operation_modifiers.indexOf(f.id) >= 0;
+        const img = el("span", { class: "fpv" });
+        const c = el("button", { type: "button", class: "fchip" + (live.has(f.id) ? " live" : ""), "aria-pressed": String(on), title: f.desc }, [img,
+          el("span", { class: "ft" }, [el("b", {}, [opName(f.id)]), live.has(f.id) ? el("small", { class: "lv" }, ["● " + t("mis.forces.live")]) : el("small", {}, [f.desc || ""])])]);
+        forcePic(f).then(src => { if (src) img.appendChild(el("img", { src: src, alt: "", loading: "lazy" })); });
+        c.onclick = () => { const i = draft.operation_modifiers.indexOf(f.id); i >= 0 ? draft.operation_modifiers.splice(i, 1) : draft.operation_modifiers.push(f.id);
+          c.setAttribute("aria-pressed", String(i < 0)); paintOpsDesc(); };
+        forces.appendChild(c);
+      });
+      forcesNote.textContent = planet ? (live.size ? t("mis.forces.fromplanet", { planet: planet.name }) : t("mis.forces.none", { planet: planet.name })) : t("mis.forces.hint");
+    }
     fillOps();
+    body.appendChild(el("div", { class: "blk" }, [el("span", { class: "label" }, ["☠ " + t("mis.forces.label")]), forcesNote, forces,
+      el("a", { class: "btn sm", href: "/?intel&front=" + draft.faction, style: "margin-top:8px" }, ["☠ " + t("mis.forces.intel")])]));
     body.appendChild(el("div", { class: "blk" }, [el("span", { class: "label" }, [t("mis.mods.label")]), ops, opsDesc,
       el("div", { class: "hint" }, [t("mis.stealth.hint")])]));
 
@@ -2639,9 +2694,12 @@
     const plus = (META.passive_throwables || {})[a.armor_passive] || 0;
     return plus ? t("st.nades.plus", { n: nf(base + plus), plus: plus }) : t("st.nades", { n: nf(base) });
   }
-  function locker(a, onSwap) {
-    // onSwap(slot, name): your own card: tap a piece of kit to swap it (the name stays a wiki link)
-    const tap = (node, slot, name) => { if (!onSwap || !name) return node;
+  function locker(a, onSwap, swaps) {
+    // onSwap(slot, name): your own card: tap a piece of kit to swap it (the name stays a wiki link).
+    // swaps: the items swapped in at this table, which glow (on everyone's card, so the squad sees it)
+    const swapped = new Set(swaps || []);
+    const tap = (node, slot, name) => { if (name && swapped.has(name)) { node.classList.add("swapped"); node.setAttribute("title", t("sw.mark", { item: name })); }
+      if (!onSwap || !name) return node;
       node.classList.add("swappable"); node.setAttribute("role", "button"); node.setAttribute("tabindex", "0");
       node.setAttribute("aria-label", t("sw.title", { item: name }));
       node.addEventListener("click", e => { if (e.target.closest("a")) return; onSwap(slot, name); });
@@ -2739,27 +2797,42 @@
   function swapDialog(p, slot, name) {
     const tab = (META.armory || []).find(tb => tb.slot === SLOT_TAB[slot]); if (!tab) return;
     const owned = p.owned == null ? null : new Set(p.owned);
-    const items = []; tab.groups.forEach(g => g.items.forEach(i => { if (i.name !== name) items.push(i); }));
-    items.sort((x, y) => ((owned && !owned.has(x.name)) - (owned && !owned.has(y.name))) || x.name.localeCompare(y.name));
+    const inKit = new Set(slot === "stratagem" ? ((p.assignment || {}).stratagems || []) : []);
+    const items = []; tab.groups.forEach(g => g.items.forEach(i => { if (i.name !== name) items.push(Object.assign({ group: g.group }, i)); }));
+    items.sort((x, y) => ((owned && !owned.has(x.name)) - (owned && !owned.has(y.name))) || (inKit.has(x.name) - inKit.has(y.name)) || x.name.localeCompare(y.name));
+    const kind = slot === "stratagem" ? "icon" : "img";
     const dlg = el("dialog", { class: "modal swapdlg", "aria-label": t("sw.title", { item: name }) });
     const x = el("button", { type: "button", class: "btn sm", "aria-label": t("gf.done") }, ["×"]); x.onclick = () => dlg.close();
-    const no = el("button", { type: "button", class: "btn red" }, [t("sw.notowned", { item: name })]);
-    no.onclick = () => { dlg.close(); swapPost(p, { slot, from: name, not_owned: true }, t("sw.removed", { item: name })); };
+    // what you have now, then type to find what you'd rather bring (pictures, your gear first)
+    const now = el("div", { class: "swapnow" }, [el("span", { class: "pv" }, [pic(name, kind)]), el("span", { class: "t" }, [el("small", {}, [t("sw.now")]), el("b", {}, [name])])]);
     const q = el("input", { type: "search", placeholder: t("sw.search"), autocomplete: "off", "aria-label": t("sw.search") });
-    const list = el("div", { class: "swaplist" });
+    let mineOnly = !!(owned && owned.size);
+    const seg = el("div", { class: "seg", role: "group" });
+    [["mine", t("sw.f.mine")], ["all", t("sw.f.all")]].forEach(([k, lab]) => { const b = el("button", { type: "button", "aria-pressed": String((k === "mine") === mineOnly) }, [lab]);
+      b.onclick = () => { mineOnly = k === "mine"; seg.querySelectorAll("button").forEach(z => z.setAttribute("aria-pressed", String(z === b))); paint(); }; seg.appendChild(b); });
+    const list = el("div", { class: "swaplist", role: "listbox" });
+    const count = el("div", { class: "hint", style: "margin:6px 0 0" });
     const paint = () => { list.innerHTML = ""; const f = q.value.trim().toLowerCase();
-      items.filter(i => !f || i.name.toLowerCase().includes(f)).slice(0, 80).forEach(i => {
-        const b = el("button", { type: "button", class: "swapitem" }, [el("span", { class: "pv" }, [pic(i.name, slot === "stratagem" ? "icon" : "img")]),
-          el("span", { class: "t" }, [el("b", {}, [i.name]), owned && !owned.has(i.name) ? el("small", {}, [t("sw.notlisted")]) : null])]);
+      const hits = items.filter(i => (!f || i.name.toLowerCase().includes(f) || String(i.group || "").toLowerCase().includes(f)) && (!mineOnly || !owned || owned.has(i.name)));
+      hits.slice(0, 120).forEach(i => {
+        const taken = inKit.has(i.name);
+        const b = el("button", { type: "button", class: "swapitem", role: "option", disabled: taken ? "" : null }, [el("span", { class: "pv" }, [pic(i.name, kind)]),
+          el("span", { class: "t" }, [el("b", {}, [i.name]), el("small", { class: "grp" }, [i.group || ""]),
+            taken ? el("small", {}, [t("sw.inkit")]) : owned && !owned.has(i.name) ? el("small", {}, [t("sw.notlisted")]) : null])]);
         b.onclick = () => { dlg.close(); swapPost(p, { slot, from: name, to: i.name }, t("sw.done", { from: name, to: i.name })); };
-        list.appendChild(b); }); };
+        list.appendChild(b); });
+      if (!hits.length) list.appendChild(el("div", { class: "hint" }, [mineOnly ? t("sw.none.mine") : t("gf.empty")]));
+      count.textContent = hits.length > 120 ? t("sw.more", { n: hits.length - 120 }) : ""; };
     q.oninput = paint; paint();
+    const no = el("button", { type: "button", class: "btn sm red" }, ["✗ " + t("sw.notowned", { item: name })]);
+    no.onclick = () => { dlg.close(); swapPost(p, { slot, from: name, not_owned: true }, t("sw.removed", { item: name })); };
     dlg.append(el("div", { class: "mhead" }, [el("b", {}, [t("sw.title", { item: name })]), x]),
-      el("div", { class: "mbody" }, [el("div", { class: "hint", style: "margin:0 0 10px" }, [t("sw.explain")]), el("div", { class: "btnrow", style: "margin:0 0 12px" }, [no]),
-        el("div", { class: "sub-h first" }, [t("sw.instead")]), q, list]));
+      el("div", { class: "mbody" }, [now, q, owned && owned.size ? seg : null, list, count,
+        el("div", { class: "swapno" }, [el("div", { class: "hint", style: "margin:0 0 6px" }, [t("sw.explain")]), no])].filter(Boolean)));
     dlg.addEventListener("close", () => dlg.remove());
     dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
     document.body.appendChild(dlg); dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
+    setTimeout(() => q.focus(), 40);
   }
   async function setKitChoice(p, oid) {
     if (STATE.readiness && STATE.readiness.final && !confirm(t("kc.q"))) return;
@@ -2803,26 +2876,41 @@
       else { const h = (STATE.players || []).find(x => x.id !== p.id && x.assignment && x.assignment.role === wn);
         card.appendChild(el("div", { class: "wantrole" }, [h ? t("me.role.taken", { role: wn, who: h.callsign }) : t("me.role.not", { role: wn })])); }
     }
+    const canSwap = mine && !!meRec();   // your own seat on this device: tap a piece to swap it
+    const onSwap = canSwap ? (slot, name) => swapDialog(p, slot, name) : null;
+    const swapSet = new Set(p.swaps || []);
+    // a details row: tappable on your own card, glowing when it's a swap
+    const tapRow = (li, slot, name) => { if (name && swapSet.has(name)) { li.classList.add("swapped"); li.setAttribute("title", t("sw.mark", { item: name })); }
+      if (!onSwap || !name) return li;
+      li.classList.add("swappable"); li.setAttribute("role", "button"); li.setAttribute("tabindex", "0"); li.setAttribute("aria-label", t("sw.title", { item: name }));
+      li.addEventListener("click", e => { if (e.target.closest("a")) return; onSwap(slot, name); });
+      li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSwap(slot, name); } });
+      li.appendChild(el("span", { class: "swapmark", "aria-hidden": "true" }, ["⇄"])); return li; };
+    const swapFoot = () => { if (!canSwap) return null;
+      const kids = [el("span", {}, [p.swapped ? t("sw.hint.on") : t("sw.hint")])];
+      if (p.swapped) { const u = el("button", { type: "button", class: "btn sm" }, ["↺ " + t("sw.reset")]); u.onclick = () => swapPost(p, { reset: true }, t("sw.undone")); kids.push(u); }
+      return el("div", { class: "swaphint" }, kids); };
     if (kitView === "screen") {
-      card.appendChild(locker(a, mine && p.locker ? (slot, name) => swapDialog(p, slot, name) : null));
-      if (mine && p.locker) card.appendChild(el("div", { class: "swaphint" }, [p.swapped ? t("sw.hint.on") : t("sw.hint")]));
+      card.appendChild(locker(a, onSwap, p.swaps));
+      const sf = swapFoot(); if (sf) card.appendChild(sf);
     } else {
     const kit = el("ul", { class: "kit" });
-    const row = (k, v, small) => el("li", {}, [el("span", { class: "sl" }, [t(k)]), el("span", { class: "vv" }, [v, small ? el("small", {}, [small]) : null])]);
-    kit.appendChild(row("card.primary", wk(a.primary)));
-    kit.appendChild(row("card.secondary", wk(a.secondary)));
-    kit.appendChild(row("card.grenade", wk(a.grenade), nadeLine(a)));
-    const armorRow = row("card.armor", wk(a.armor), (has("w." + a.armor_weight) ? t("w." + a.armor_weight) : a.armor_weight) + " · " + a.armor_passive);
+    const row = (k, v, small, slot, name) => tapRow(el("li", {}, [el("span", { class: "sl" }, [t(k)]), el("span", { class: "vv" }, [v, small ? el("small", {}, [small]) : null])]), slot, name);
+    kit.appendChild(row("card.primary", wk(a.primary), null, "primary", a.primary));
+    kit.appendChild(row("card.secondary", wk(a.secondary), null, "secondary", a.secondary));
+    kit.appendChild(row("card.grenade", wk(a.grenade), nadeLine(a), "grenade", a.grenade));
+    const armorRow = row("card.armor", wk(a.armor), (has("w." + a.armor_weight) ? t("w." + a.armor_weight) : a.armor_weight) + " · " + a.armor_passive, "armor", a.armor);
     const pkey = "pe." + String(a.armor_passive).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
     const eff = has(pkey) ? t(pkey) : META.passives && META.passives[a.armor_passive];
     if (eff) armorRow.querySelector(".vv").appendChild(el("small", { class: "eff" }, [eff]));   // the passive's wiki effect
     kit.appendChild(armorRow);
-    kit.appendChild(row("card.booster", wk(a.booster)));
-    (a.stratagems || []).forEach((s, i) => kit.appendChild(el("li", {}, [
+    kit.appendChild(row("card.booster", wk(a.booster), null, "booster", a.booster));
+    (a.stratagems || []).forEach((s, i) => kit.appendChild(tapRow(el("li", {}, [
       el("span", { class: "sl" }, [i === 0 ? t("card.strats") : ""]),
       el("span", { class: "vv" }, [wk(s), s === a.growth_slot ? el("span", { class: "grow" }, [t("card.growth")]) : null]),
-    ])));
+    ]), "stratagem", s)));
     card.appendChild(kit);
+    const sf = swapFoot(); if (sf) card.appendChild(sf);
     }
     // a thin axis is fine only if a teammate holds it: say which, and flag the ones nobody does
     const mtx = (STATE.directive && STATE.directive.matrix) || {};
@@ -3325,6 +3413,241 @@
   // (what's LLM, memory, hard-coded rules, outside feeds), the hard-coded concepts, the user journeys
   // and an architect's read. The same journeys drive tests/journeys.js.
   const LG_KIND = { user: "amber", llm: "violet", rules: "cyan", db: "green", external: "ink2" };
+  // ======================================================================= the galactic map
+  // Every planet where the game draws it: territory by owner (a nearest-planet field, so sectors read like the
+  // in-game map), sector borders, supply lines, the live fronts with liberation rings, Major Order targets,
+  // defences, and WARMIND's top planets to fight on, each with its reasons. Drag to pan, pinch / wheel to zoom,
+  // tap a planet for its intel and a war table there.
+  const GAL_COL = { h: [79, 186, 255], t: [255, 194, 58], a: [255, 84, 84], i: [199, 125, 255] };
+  const rgba = (c, al) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + al + ")";
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const S = (tag, attrs, kids) => { const n = document.createElementNS(SVGNS, tag); Object.entries(attrs || {}).forEach(([k, v]) => { if (v != null) n.setAttribute(k, v); }); (kids || []).forEach(k => k && n.appendChild(k)); return n; };
+  let GAL = null;
+  function galaxyPanel() {
+    const box = el("div", { class: "galaxy" }, [el("div", { class: "hint", style: "margin:0;padding:40% 0;text-align:center" }, [t("home.loading")])]);
+    const focus = el("div", { class: "gfocus" });
+    const card = panel("MAP-01", t("map.title"), { status: t("war.live"), statusKind: "ok", tone: "amber" }, [
+      el("div", { class: "hint", style: "margin:0 0 8px" }, [t("map.hint")]), box, focus]);
+    api("/api/galaxy").then(G => { if (!G || !G.ok || !G.planets.length) { card.remove(); return; } GAL = G; drawGalaxy(box, G); paintFocus(focus, G); })
+      .catch(() => card.remove());
+    return card;
+  }
+  const FOCUS_WHY = (w, by) => w[0] === "mo" ? t("map.why.mo") : w[0] === "defense" ? t("map.why.defense", { h: w[1], p: w[2] != null ? w[2] : "?" })
+    : w[0] === "close" ? t("map.why.close", { n: w[1] }) : w[0] === "progress" ? t("map.why.progress", { n: w[1] })
+    : w[0] === "route" ? t("map.why.route", { p: w[1] }) : w[0] === "crowd" ? t("map.why.crowd", { n: w[1] }) : "";
+  function paintFocus(box, G) {
+    const by = {}; G.planets.forEach(p => { by[p.i] = p; });
+    if (!G.focus.length) return;
+    box.append(el("div", { class: "sub-h" }, ["⚑ " + t("map.focus")]),
+      ...G.focus.map((f, k) => { const p = by[f.i]; if (!p) return null;
+        const b = el("button", { type: "button", class: "gfcard g-" + p.o }, [el("span", { class: "gnum" }, [String(k + 1)]),
+          el("span", { class: "gt" }, [el("b", {}, [p.n, el("small", {}, [" · " + (p.enemy ? t("faction." + p.enemy) : p.s)])]),
+            el("small", {}, [f.why.map(w => FOCUS_WHY(w, by)).filter(Boolean).join(" · ")])])]);
+        b.onclick = () => planetSheet(p, G); return b; }));
+  }
+  function territory(G, N) {
+    // a nearest-planet field over the galaxy disc: owner tint per cell, brighter where the sector changes
+    const cv = document.createElement("canvas"); cv.width = cv.height = N; const cx = cv.getContext("2d"), im = cx.createImageData(N, N);
+    const P = G.planets, sec = new Int32Array(N * N).fill(-1), own = new Array(N * N), names = {}; let ns = 0;
+    P.forEach(p => { if (!(p.s in names)) names[p.s] = ns++; });
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = -1.05 + 2.1 * (i + .5) / N, y = 1.05 - 2.1 * (j + .5) / N;
+      if (x * x + y * y > 1.04) continue;
+      let best = 9, bp = null; for (const p of P) { const dx = p.x - x, dy = p.y - y, d = dx * dx + dy * dy; if (d < best) { best = d; bp = p; } }
+      sec[j * N + i] = names[bp.s]; own[j * N + i] = bp.o;
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = j * N + i; if (sec[k] < 0) continue;
+      const c = GAL_COL[own[k]] || GAL_COL.h, edge = (i + 1 < N && sec[k + 1] >= 0 && sec[k + 1] !== sec[k]) || (j + 1 < N && sec[k + N] >= 0 && sec[k + N] !== sec[k]) || sec[k + 1] < 0 || sec[k + N] < 0;
+      const al = edge ? (own[k] === "h" ? .34 : .6) : (own[k] === "h" ? .08 : .2);
+      im.data[k * 4] = c[0]; im.data[k * 4 + 1] = c[1]; im.data[k * 4 + 2] = c[2]; im.data[k * 4 + 3] = Math.round(al * 255);
+    }
+    cx.putImageData(im, 0, 0); return cv.toDataURL();
+  }
+  function drawGalaxy(box, G) {
+    box.innerHTML = "";
+    const by = {}; G.planets.forEach(p => { by[p.i] = p; });
+    const focus = {}; G.focus.forEach((f, k) => { focus[f.i] = k + 1; });
+    const FULL = { x: -1.08, y: -1.08, w: 2.16, h: 2.16 }; let vb = Object.assign({}, FULL);
+    const svg = S("svg", { class: "galsvg", viewBox: [vb.x, vb.y, vb.w, vb.h].join(" "), role: "img", "aria-label": t("map.title") });
+    const defs = S("defs", {}, [S("radialGradient", { id: "galbg" }, [S("stop", { offset: "0", "stop-color": "#0b2a33" }), S("stop", { offset: ".7", "stop-color": "#061418" }), S("stop", { offset: "1", "stop-color": "#020708" })])]);
+    svg.appendChild(defs);
+    svg.appendChild(S("circle", { cx: 0, cy: 0, r: 1.06, fill: "url(#galbg)", stroke: "rgba(120,255,170,.25)", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }));
+    svg.appendChild(S("image", { href: territory(G, 240), x: -1.05, y: -1.05, width: 2.1, height: 2.1, preserveAspectRatio: "none", class: "galterr" }));
+    [.25, .5, .75].forEach(r => svg.appendChild(S("circle", { cx: 0, cy: 0, r: r, fill: "none", stroke: "rgba(120,255,170,.07)", "stroke-width": 1, "vector-effect": "non-scaling-stroke" })));
+    // supply lines
+    const lines = S("g", { class: "galsup" }), seen = new Set();
+    G.planets.forEach(p => (p.w || []).forEach(j => { const q = by[j]; if (!q) return; const key = Math.min(p.i, j) + "-" + Math.max(p.i, j); if (seen.has(key)) return; seen.add(key);
+      const hot = p.act || q.act;
+      lines.appendChild(S("line", { x1: p.x, y1: -p.y, x2: q.x, y2: -q.y, stroke: hot ? "rgba(255,230,120,.42)" : "rgba(160,220,255,.16)", "stroke-width": hot ? 1.4 : 1, "vector-effect": "non-scaling-stroke" })); }));
+    svg.appendChild(lines);
+    const dots = S("g"), marks = S("g"), labels = S("g", { class: "gallab" });
+    svg.append(dots, marks, labels);
+    const wrap = el("div", { class: "galwrap" }, [svg]);
+    const ctrl = el("div", { class: "galctrl" });
+    [["+", () => zoom(.7)], ["−", () => zoom(1 / .7)], ["⟲", () => { vb = Object.assign({}, FULL); apply(); }]].forEach(([lab, fn]) => { const b = el("button", { type: "button", class: "btn sm" }, [lab]); b.onclick = fn; ctrl.appendChild(b); });
+    const legend = el("div", { class: "gallegend" }, [["h", "map.o.h"], ["t", "faction.terminids"], ["a", "faction.automatons"], ["i", "faction.illuminate"]].map(([o, k]) =>
+      el("span", {}, [el("i", { style: "background:" + rgba(GAL_COL[o], 1) }), t(k)])).concat([el("span", {}, [el("i", { class: "fr" }), t("map.focus.short")])]));
+    box.append(wrap, ctrl, legend);
+    function paint() {
+      dots.innerHTML = ""; marks.innerHTML = ""; labels.innerHTML = "";
+      const px = vb.w / Math.max(200, svg.getBoundingClientRect().width || 340);   // user units per screen pixel
+      const zoomed = vb.w < 1.3;
+      G.planets.forEach(p => {
+        const c = GAL_COL[p.o] || GAL_COL.h, x = p.x, y = -p.y;
+        const r = (p.act ? 5 : 2.6) * px;
+        if (p.act) {   // live front: liberation ring, defence dashed
+          const R = 9 * px, lib = p.ev ? p.ev.pct : p.lib, circ = 2 * Math.PI * R;
+          marks.appendChild(S("circle", { cx: x, cy: y, r: R, fill: "none", stroke: rgba(c, .25), "stroke-width": 2.5 * px }));
+          if (lib != null) marks.appendChild(S("circle", { cx: x, cy: y, r: R, fill: "none", stroke: p.ev ? "#4fbaff" : rgba(GAL_COL.h, 1), "stroke-width": 2.5 * px,
+            "stroke-dasharray": (circ * lib / 100) + " " + circ, transform: "rotate(-90 " + x + " " + y + ")" }));
+          if (p.ev) marks.appendChild(S("circle", { cx: x, cy: y, r: R + 3.5 * px, fill: "none", stroke: "rgba(255,90,90,.8)", "stroke-width": 1.2 * px, "stroke-dasharray": (3 * px) + " " + (2 * px) }));
+        }
+        dots.appendChild(S("circle", { cx: x, cy: y, r: r, fill: rgba(c, p.act ? 1 : .75), stroke: p.act ? "#fff" : "none", "stroke-width": .8 * px }));
+        if (p.mo) marks.appendChild(S("text", { x: x + 8 * px, y: y - 8 * px, "font-size": 12 * px, fill: "#ffd84a", class: "galmo" }, [document.createTextNode("★")]));
+        if (focus[p.i]) { marks.appendChild(S("circle", { cx: x, cy: y, r: 14 * px, fill: "none", stroke: "#ffe14d", "stroke-width": 2 * px, class: "galpulse" }));
+          marks.appendChild(S("text", { x: x - 14 * px, y: y - 12 * px, "font-size": 11 * px, fill: "#ffe14d", "font-weight": 700 }, [document.createTextNode(String(focus[p.i]))])); }
+        if (focus[p.i] || p.mo || (zoomed && p.act) || (vb.w < .6 && p.pl > 0)) labels.appendChild(S("text", { x: x + 11 * px, y: y + 4 * px, "font-size": 10.5 * px, fill: p.act ? "#e8fbe8" : "rgba(220,240,220,.7)" }, [document.createTextNode(p.n)]));
+      });
+    }
+    function apply() { vb.w = Math.min(FULL.w, Math.max(.18, vb.w)); vb.h = vb.w; vb.x = Math.min(1.1 - vb.w * .25, Math.max(-1.1 - vb.w * .75, vb.x)); vb.y = Math.min(1.1 - vb.h * .25, Math.max(-1.1 - vb.h * .75, vb.y));
+      svg.setAttribute("viewBox", [vb.x, vb.y, vb.w, vb.h].join(" ")); paint(); }
+    function zoom(f, cx, cy) { const mx = cx != null ? cx : vb.x + vb.w / 2, my = cy != null ? cy : vb.y + vb.h / 2; const nw = Math.min(FULL.w, Math.max(.18, vb.w * f));
+      vb.x = mx - (mx - vb.x) * nw / vb.w; vb.y = my - (my - vb.y) * nw / vb.h; vb.w = vb.h = nw; apply(); }
+    const toUser = (ev) => { const r = svg.getBoundingClientRect(); return { x: vb.x + (ev.clientX - r.left) / r.width * vb.w, y: vb.y + (ev.clientY - r.top) / r.height * vb.h }; };
+    // pointers: drag to pan, two fingers to pinch, a tap picks the nearest planet
+    const pts = new Map(); let moved = 0, pinch0 = null;
+    svg.addEventListener("pointerdown", ev => { svg.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); moved = 0;
+      if (pts.size === 2) { const [a1, a2] = [...pts.values()]; pinch0 = { d: Math.hypot(a1.x - a2.x, a1.y - a2.y), w: vb.w }; } });
+    svg.addEventListener("pointermove", ev => { const last = pts.get(ev.pointerId); if (!last) return;
+      const r = svg.getBoundingClientRect();
+      if (pts.size === 2 && pinch0) { pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); const [a1, a2] = [...pts.values()];
+        const d = Math.hypot(a1.x - a2.x, a1.y - a2.y); if (d > 0) { const c = toUser({ clientX: (a1.x + a2.x) / 2, clientY: (a1.y + a2.y) / 2 }); zoom(pinch0.w / vb.w * pinch0.d / d, c.x, c.y); } moved += 10; return; }
+      const dx = ev.clientX - last.x, dy = ev.clientY - last.y; moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) { vb.x -= dx / r.width * vb.w; vb.y -= dy / r.height * vb.h; apply(); }
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); });
+    const up = ev => { const wasTap = pts.size === 1 && moved <= 6; pts.delete(ev.pointerId); if (pts.size < 2) pinch0 = null;
+      if (wasTap) { const u = toUser(ev), px = vb.w / svg.getBoundingClientRect().width; let best = (18 * px) ** 2, hit = null;
+        G.planets.forEach(p => { const d = (p.x - u.x) ** 2 + (-p.y - u.y) ** 2; if (d < best * (p.act ? 1.6 : 1)) { best = d; hit = p; } }); if (hit) planetSheet(hit, G); } };
+    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", ev => { pts.delete(ev.pointerId); pinch0 = null; });
+    svg.addEventListener("wheel", ev => { ev.preventDefault(); const u = toUser(ev); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, u.x, u.y); }, { passive: false });
+    requestAnimationFrame(paint);
+    let rT = null; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (svg.isConnected) paint(); }, 150); });
+  }
+  // one planet: who holds it, the fight there, the forces on it, why WARMIND would send you, a war table there
+  function planetSheet(p, G) {
+    const dlg = el("dialog", { class: "modal planetdlg", "aria-label": p.n });
+    const x = el("button", { type: "button", class: "btn sm", "aria-label": t("gf.done") }, ["×"]); x.onclick = () => dlg.close();
+    const f = (G.focus || []).findIndex(z => z.i === p.i), fo = f >= 0 ? G.focus[f] : null;
+    const owner = p.o === "h" ? t("map.o.h") : t("faction." + ({ t: "terminids", a: "automatons", i: "illuminate" })[p.o]);
+    const left = p.ev && p.ev.end ? Math.max(0, Math.round((p.ev.end * 1000 - Date.now()) / 3600000)) : null;
+    const kids = [el("div", { class: "hint", style: "margin:0 0 8px" }, [[p.s ? t("map.sector", { s: p.s }) : null, owner, p.biome || null].filter(Boolean).join(" · ")])];
+    if (fo) kids.push(el("div", { class: "gfwhy" }, [el("b", {}, ["⚑ " + t("map.focus.n", { n: f + 1 })]), " " + fo.why.map(w => FOCUS_WHY(w)).filter(Boolean).join(" · ")]));
+    if (p.mo) kids.push(el("div", { class: "hint" }, ["★ " + t("map.why.mo")]));
+    if (p.ev) kids.push(el("div", {}, [el("small", { class: "label" }, [t("map.defense", { h: left != null ? left : "?" })]), meter(p.ev.pct || 0)]));
+    else if (p.lib != null) kids.push(el("div", {}, [el("small", { class: "label" }, [t("war.liberation", { n: p.lib })]), meter(p.lib)]));
+    kids.push(el("div", { class: "hint" }, [t("war.divers", { n: nf(p.pl || 0) })]));
+    if ((p.forces || []).length) kids.push(el("div", { class: "sub-h" }, ["☠ " + t("mis.forces.label")]), el("div", { class: "chips" }, p.forces.map(id => {
+      const m = (META.op_modifiers || []).find(o => o.id === id) || { name: id };
+      return el("a", { class: "chip", href: "/?intel&front=" + (p.enemy || "") + "&sub=" + encodeURIComponent(m.name) }, [m.name]); })));
+    if ((p.hz || []).length) kids.push(el("div", { class: "hint", style: "margin-top:6px" }, [t("map.hazards") + ": " + p.hz.join(", ")]));
+    if ((p.fx || []).length) kids.push(el("div", { class: "hint" }, [p.fx.join(" · ")]));
+    const acts = [];
+    if (p.act) { const b = el("button", { class: "btn primary", type: "button" }, ["⚑ " + t("war.here")]);
+      b.onclick = async () => { b.disabled = true; try { await startTable(p.n, 4, p.n); } catch (e) { toast(e.message); b.disabled = false; } }; acts.push(b); }
+    if (p.enemy) acts.push(el("a", { class: "btn sm", href: "/?intel&front=" + p.enemy }, ["☠ " + t("map.intel")]));
+    kids.push(el("div", { class: "btnrow" }, acts));
+    dlg.append(el("div", { class: "mhead" }, [el("b", {}, [p.n]), x]), el("div", { class: "mbody" }, kids));
+    dlg.addEventListener("close", () => dlg.remove());
+    dlg.addEventListener("click", ev => { if (ev.target === dlg) dlg.close(); });
+    document.body.appendChild(dlg); iconize(dlg); dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
+  }
+
+  // ======================================================================= enemy intel
+  // Every enemy on each front with its picture, stats and weak points (from the wiki), and the specialized
+  // enemies (subfactions). Tap an enemy for its body parts: armour, the penetration each takes, what kills it.
+  let INTEL = null;
+  async function loadIntel() { if (!INTEL) INTEL = await api("/api/enemies"); return INTEL; }
+  const FRONTS = ["terminids", "automatons", "illuminate"];
+  const intelPic = (src, cls) => src ? el("img", { src: src, alt: "", loading: "lazy", class: cls || "" }) : el("span", { class: "noicon " + (cls || ""), "aria-hidden": "true" }, ["☠"]);
+  async function renderIntel() {
+    app.innerHTML = ""; app.className = "stack intel";
+    const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);
+    app.appendChild(body);
+    let D; try { D = await loadIntel(); } catch (e) { body.innerHTML = ""; body.appendChild(el("div", { class: "alert" }, [e.message])); return; }
+    body.innerHTML = "";
+    const qs = new URLSearchParams(location.search);
+    let front = FRONTS.includes(qs.get("front")) ? qs.get("front") : (() => { try { return localStorage.getItem("wm_intel_front") || "terminids"; } catch (e) { return "terminids"; } })();
+    let sub = qs.get("sub") || "", q = "";
+    const seg = el("div", { class: "seg intelseg", role: "tablist" });
+    FRONTS.forEach(f => { const b = el("button", { type: "button", role: "tab", "data-k": f, class: "fr-" + f }, [t("faction." + f), el("small", {}, [" " + D.fronts[f].length])]);
+      b.onclick = () => { front = f; sub = ""; paint(); }; seg.appendChild(b); });
+    const search = el("input", { type: "search", placeholder: t("in.search"), autocomplete: "off", "aria-label": t("in.search") });
+    let qT = null; search.oninput = () => { clearTimeout(qT); qT = setTimeout(() => { q = search.value.trim().toLowerCase(); paint(); }, 120); };
+    const chips = el("div", { class: "chips intelsubs" }), about = el("div"), grid = el("div", { class: "intelgrid" });
+    body.appendChild(panel("INT-01", t("in.title"), { tone: "amber", status: D.fetched ? t("in.synced", { d: D.fetched }) : "", statusKind: "info" }, [
+      el("div", { class: "hint", style: "margin:0 0 10px" }, [t("in.intro")]), seg, search, chips, about, grid]));
+    function paint() {
+      try { localStorage.setItem("wm_intel_front", front); history.replaceState(null, "", "/?intel&front=" + front + (sub ? "&sub=" + encodeURIComponent(sub) : "")); } catch (e) {}
+      seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === front)));
+      const subs = Object.values(D.subfactions || {}).filter(s => s.faction === front && (s.units || []).length);
+      chips.innerHTML = "";
+      [["", t("in.all")], ...subs.map(s => [s.name, s.name])].forEach(([k, lab]) => {
+        const c = el("button", { type: "button", class: "chip", "aria-pressed": String(k === sub) }, [lab]); c.onclick = () => { sub = k; paint(); }; chips.appendChild(c); });
+      const S = sub && D.subfactions[sub];
+      about.innerHTML = "";
+      if (S) about.appendChild(el("div", { class: "intelsub" }, [intelPic(S.img, "sp"), el("div", {}, [el("b", {}, [S.name]),
+        S.about ? el("div", { class: "hint", style: "margin:2px 0 0" }, [S.about]) : null,
+        (S.signature || []).length ? el("div", { class: "hint", style: "margin:4px 0 0" }, [t("in.signature", { list: S.signature.join(", ") })]) : null,
+        el("a", { class: "wkx", href: S.wiki, target: "_blank", rel: "noopener" }, ["↗ " + t("in.wiki")])])]));
+      let list = D.fronts[front];
+      if (S) { const sig = new Set(S.signature || []), units = new Set(S.units || []); list = list.filter(e => units.has(e.name)).sort((x, y) => sig.has(y.name) - sig.has(x.name)); }
+      if (q) list = list.filter(e => e.name.toLowerCase().includes(q) || (e.weak_points || []).join(" ").toLowerCase().includes(q));
+      grid.innerHTML = "";
+      list.forEach(e => {
+        const card = el("button", { type: "button", class: "ecard" + (S && (S.signature || []).includes(e.name) ? " sig" : "") }, [
+          el("span", { class: "pv" }, [intelPic(e.img)]),
+          el("span", { class: "en" }, [el("b", {}, [e.name]),
+            el("small", {}, [[e.health != null ? t("in.hp", { n: nf(e.health) }) : null, e.min_difficulty ? "D" + e.min_difficulty + "+" : null, e.armor_label].filter(Boolean).join(" · ")]),
+            (e.weak_points || []).length ? el("small", { class: "wk" }, ["⌖ " + e.weak_points.slice(0, 3).join(" · ")]) : null])]);
+        card.onclick = () => enemyDialog(e); grid.appendChild(card); });
+      if (!list.length) grid.appendChild(el("div", { class: "hint" }, [t("gf.empty")]));
+      iconize(body);
+    }
+    paint();
+    if (qs.get("enemy")) { const e = D.fronts[front].concat(...FRONTS.map(f => D.fronts[f])).find(x => x.name === qs.get("enemy")); if (e) enemyDialog(e); }
+  }
+  // one enemy: picture, stats, weak points first (with the part's picture, armour and the AP it takes), tactics
+  function enemyDialog(e) {
+    const dlg = el("dialog", { class: "modal enemydlg", "aria-label": e.name });
+    const x = el("button", { type: "button", class: "btn sm", "aria-label": t("gf.done") }, ["×"]); x.onclick = () => dlg.close();
+    const stat = (k, v) => v == null || v === "" ? null : el("div", {}, [el("small", {}, [t(k)]), el("b", {}, [String(v)])]);
+    const part = p => el("div", { class: "epart" + (p.weak ? " weak" : p.armored ? " armored" : "") }, [
+      el("span", { class: "pv" }, [p.img ? el("img", { src: p.img, alt: "", loading: "lazy" }) : el("span", { class: "noicon" }, ["◇"])]),
+      el("div", { class: "pt" }, [el("b", {}, [p.part, p.weak ? el("span", { class: "tag green" }, [t("in.weak")]) : null, p.fatal ? el("span", { class: "tag red" }, [t("in.fatal")]) : null]),
+        el("small", {}, [[p.armor != null ? t("in.av", { n: p.armor, l: p.armor_label || "" }) : null, p.ap_full ? t("in.ap", { n: p.ap_full }) : null,
+          p.health != null ? t("in.hp", { n: nf(p.health) }) : null, p.to_main != null ? t("in.tomain", { n: p.to_main }) : null,
+          p.durable != null ? t("in.durable", { n: p.durable }) : null].filter(Boolean).join(" · ")])])]);
+    const weak = e.parts.filter(p => p.weak), rest = e.parts.filter(p => !p.weak);
+    dlg.append(el("div", { class: "mhead" }, [el("b", {}, [e.name]), x]), el("div", { class: "mbody" }, [
+      el("div", { class: "ehero" }, [intelPic(e.img), el("div", {}, [
+        el("div", { class: "hint", style: "margin:0" }, [e.description || ""]),
+        (e.subfactions || []).length ? el("div", { class: "chips", style: "margin-top:6px" }, e.subfactions.map(s => tag("", s))) : null])]),
+      el("div", { class: "estats" }, [stat("in.s.health", e.health != null ? nf(e.health) : null), stat("in.s.armor", e.armor != null ? e.armor + " · " + e.armor_label : null),
+        stat("in.s.diff", e.min_difficulty ? "D" + e.min_difficulty + "+" : null), stat("in.s.fire", e.fire_mult != null ? "×" + e.fire_mult : null)].filter(Boolean)),
+      e.damage ? el("div", { class: "hint", style: "margin:8px 0 0" }, [t("in.damage") + ": " + e.damage]) : null,
+      el("div", { class: "sub-h" }, [weak.length ? t("in.weakpoints") : t("in.noweak")]), ...weak.map(part),
+      rest.length ? el("details", { class: "fold" }, [el("summary", {}, [t("in.allparts", { n: rest.length })]), el("div", { class: "body" }, rest.map(part))]) : null,
+      el("div", { class: "hint", style: "margin:8px 0 0" }, [t("in.ap.explain")]),
+      e.tactics ? el("div", { class: "sub-h" }, [t("in.tactics")]) : null,
+      e.tactics ? el("div", { class: "etac" }, e.tactics.split("\n").filter(Boolean).map(l => el("p", {}, [l]))) : null,
+      el("div", { class: "btnrow" }, [el("a", { class: "btn sm", href: e.wiki, target: "_blank", rel: "noopener" }, ["↗ " + t("in.wiki")])]),
+    ].filter(Boolean)));
+    dlg.addEventListener("close", () => dlg.remove());
+    dlg.addEventListener("click", ev => { if (ev.target === dlg) dlg.close(); });
+    document.body.appendChild(dlg); iconize(dlg); dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
+  }
+
   async function renderLogic() {
     app.innerHTML = ""; app.className = "stack logic";
     const body = el("div", { class: "stack" }, [el("div", { class: "hint" }, [t("home.loading")])]);

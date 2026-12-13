@@ -15,8 +15,8 @@ layers:
   - id: inputs
     name: Inputs
     nodes:
-      - {id: wiki, kind: external, name: "Wiki facts", desc: "Items, armour passives, weapon stats, pictures, missions, hazards, modifiers. sync/verify_wiki.py on GitHub Actions; data-verify fails on a mismatch."}
-      - {id: warfeed, kind: external, name: "Live war", desc: "Major Orders and planets, cached (war.snapshot). Fills the planet, front and hazards of a table."}
+      - {id: wiki, kind: external, name: "Wiki facts", desc: "Items, armour passives, weapon stats, pictures, missions, hazards, modifiers, and every enemy with its body parts (armour, weak points, pictures). sync/verify_wiki.py on GitHub Actions; data-verify fails on a mismatch."}
+      - {id: warfeed, kind: external, name: "Live war", desc: "Major Orders, every planet (position, sector, owner, supply lines) and each planet's galactic effects from the game's own feed (war.snapshot / war.galaxy). Fills the planet, front, hazards and specialized enemies of a table; draws the galactic map."}
       - {id: shots, kind: user, name: "Screenshots", desc: "Career stats, mission scoreboards (1–4 per drop), gear prefill."}
       - {id: choices, kind: user, name: "Choices", desc: "Mission, mode, oaths, gear owned, play style, role asked for, armour pinned, quick swaps, Tell WARMIND notes, questions."}
   - id: decide
@@ -109,6 +109,8 @@ concepts:
   - {id: fronts, name: "Fronts", count_key: fronts, file: "warmind/data/fronts.yaml", desc: "Each faction's spawners and what closes them; which grenades kill bug holes, fabricators, warp ships."}
   - {id: ask, name: "'Ask' ratings", count_key: null, file: "warmind/data/ask.yaml", desc: "How much an item demands of the player; crutches banned in D100; drills from career stats."}
   - {id: coverage, name: "Coverage axes", count_key: axes, file: "mind.AXES / warmind/coverage.py", desc: "Anti-tank, chaff, structures and the rest: the squad review's floors (2 anti-tank, 2 chaff, 2 structures for a full squad)."}
+  - {id: enemies, name: "Enemies", count_key: enemies, file: "warmind/data/enemies.json · warmind/intel.py", desc: "Every enemy per front from the wiki: health, armour, each body part's armour and whether it's a weak point, pictures; subfactions and their signature units. The planner gets the mission's enemies and weak points."}
+  - {id: focus, name: "Focus planets", count_key: null, file: "war._focus", desc: "Where to fight: Major Order targets, defences running out, planets close to liberation, supply lines to the Major Order, where the divers are. Shown with reasons on the map."}
   - {id: budgets, name: "Spend caps", count_key: null, file: "budget.py", desc: "Screenshot reads per table / connection / day; plans per table-hour and day; questions per diver per day."}
 
 # ------------------------------------------------------------------ user journeys (probes are what tests/journeys.js checks)
@@ -195,6 +197,24 @@ journeys:
     friction: "Without a profile there's nothing personal to answer with."
     shipped:
       - "At a table: suggested questions about this mission ('How should my kit play …?')."
+
+  - id: intel
+    name: "Know the enemy, pick the fight"
+    persona: "A diver planning tonight, or a squad lead choosing the planet"
+    goal: "Know what we'll face and where our drops count most"
+    value: "Turns the app from a loadout picker into the squad's war room: what to bring follows from who you fight, and where to fight follows from the war."
+    metric: "Tables started from the map's focus planets; Intel opens per active diver; kits whose why lines cite a weak point."
+    steps:
+      - {actor: user, do: "Home: the galactic map, live; the top planets to fight on, each with its reasons", sees: "Territory, supply lines, fronts, yellow focus rings", nodes: [warfeed], probe: {url: "/", expect: ".galsvg"}}
+      - {actor: user, do: "Taps a planet: who holds it, the defence clock or liberation, its specialized enemies, War table here", sees: "The planet sheet", nodes: [warfeed, db_tables]}
+      - {actor: rules, do: "Mission editor: the planet's specialized enemies (Jet Brigade, Predator Strain ...) come pre-selected from the live map", sees: "Specialized enemies with emblems, 'on this planet now'", nodes: [warfeed, engine]}
+      - {actor: user, do: "Intel: every enemy on the front, by subfaction; tap one for its body parts, armour and weak points", sees: "The enemy sheet", nodes: [wiki], probe: {url: "/?intel", expect: ".ecard"}}
+      - {actor: llm, do: "The planner gets the mission's enemies and their weak points and picks penetration that matters", sees: "Why lines that name the weak point", nodes: [planner]}
+    friction: "Weak points depend on the wiki's anatomy tables; a new enemy shows up after the weekly sync."
+    shipped:
+      - "Enemy encyclopedia per front: pictures, health, armour, weak points with pictures of the part, tactics."
+      - "Specialized enemies in the mission editor, filled from the planet's live galactic effects."
+      - "Galactic map close to the in-game one, with focus planets and reasons."
 
   - id: roster
     name: "Roster and public profiles"

@@ -67,6 +67,64 @@ def _faction(name) -> str | None:
 
 
 BIOME_EFFECTS = {"hive world": ["gloom_source"]}   # biome -> planet effects in operation_modifiers.yaml
+OFFICIAL = "https://api.live.prod.thehelldiversgame.com/api/"   # the game's own feed: per-planet galactic effects
+OFFICIAL_HEADERS = {"Accept-Language": "en-US", "Accept": "application/json", "User-Agent": "warmind (github.com/haidetj/warmind)"}
+
+
+def _effect_names() -> dict:
+    """galacticEffectId -> name ("THE JET BRIGADE (Enemies)"), from the community's list (data/planet_effects.json)."""
+    try:
+        return {int(k): (v.get("name") or "") for k, v in loader._load_json("planet_effects.json").items()}
+    except Exception:   # noqa: BLE001
+        return {}
+
+
+def _effect_index() -> list:
+    """[(normalized match, modifier id)]: an operation modifier / force / planet effect is on a planet when the
+    galactic map shows an effect whose name contains its display name (or one of its effect_match aliases)."""
+    out = []
+    for mid, m in loader.operation_modifiers().items():
+        if (m.get("group") or "operation") == "operation":
+            continue
+        for n in [m.get("display_name", "")] + list(m.get("effect_match") or []):
+            if _norm(n):
+                out.append((_norm(n), mid))
+    return sorted(out, key=lambda x: -len(x[0]))
+
+
+def _official_effects() -> dict:
+    """{planet index: [galacticEffectId, ...]} from the game's own war status. {} when it can't be read."""
+    try:
+        req = urllib.request.Request(OFFICIAL + "WarSeason/current/WarID", headers=OFFICIAL_HEADERS)
+        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+            war_id = json.loads(r.read().decode("utf-8"))["id"]
+        req = urllib.request.Request(OFFICIAL + f"WarSeason/{war_id}/Status", headers=OFFICIAL_HEADERS)
+        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+            st = json.loads(r.read().decode("utf-8"))
+    except Exception:   # noqa: BLE001  the effects are a bonus: never lose the war feed over them
+        return {}
+    out: dict = {}
+    for e in st.get("planetActiveEffects") or []:
+        out.setdefault(e.get("index"), []).append(e.get("galacticEffectId"))
+    return out
+
+
+def planet_effects(effect_ids: list) -> tuple[list, list]:
+    """(modifier ids WARMIND models, notable effect names) for a planet's galactic effects."""
+    names, idx = _effect_names(), _effect_index()
+    mods, shown = [], []
+    for eid in effect_ids or []:
+        n = names.get(eid) or ""
+        key = _norm(n)
+        if not key:
+            continue
+        hit = next((mid for k, mid in idx if k in key), None)
+        if hit and hit not in mods:
+            mods.append(hit)
+        label = re.sub(r"\s*\(enemies\)\s*$", "", n, flags=re.I).strip()
+        if not hit and label and label.upper() not in {s.upper() for s in shown} and not label.upper().startswith("ARSENAL AUGMENTATION"):
+            shown.append(label.title() if label.isupper() else label)
+    return mods, shown
 DSS_ACTIVE = 2                                       # tactical action status: 2 = active (community API)
 # station actions that don't change a mission on the ground (campaign-level boosts): never shown
 # as part of a mission or handed to the planner
@@ -184,9 +242,15 @@ def _orders(assignments: list) -> tuple[list, set]:
     return orders, planets
 
 
-def _build(assignments, campaigns, stations=None) -> dict:
+def _build(assignments, campaigns, stations=None, effects=None) -> dict:
     orders, mo_planets = _orders(assignments if isinstance(assignments, list) else [])
     planets = _planets(campaigns if isinstance(campaigns, list) else [], mo_planets, _dss(stations))
+    for p in planets:   # the game's galactic effects: which enemy forces (Jet Brigade, Predator Strain ...) are here
+        mods, shown = planet_effects((effects or {}).get(p["index"]) or [])
+        p["forces"] = [m for m in mods if (loader.operation_modifiers().get(m) or {}).get("group") == "forces"]
+        p["effects"] = p["effects"] + [m for m in mods if m not in p["effects"] and m not in p["forces"]]
+        p["effects"] = p["effects"] + [m for m in p["forces"] if m not in p["effects"]]
+        p["effect_names"] = shown[:6]
     names = {p["index"]: p["name"] for p in planets}
     for o in orders:  # name the planet a liberate/hold task points at, when it's an active front
         for tk in o["tasks"]:
@@ -201,12 +265,13 @@ def _refresh() -> dict:
     fx = os.environ.get("WARMIND_WAR_FIXTURE")  # tests: {"assignments": [...], "campaigns": [...]} instead of the network
     if fx:
         raw = json.loads(open(fx).read())
-        return _build(raw.get("assignments") or [], raw.get("campaigns") or [], raw.get("space_stations") or [])
+        return _build(raw.get("assignments") or [], raw.get("campaigns") or [], raw.get("space_stations") or [],
+                      {int(k): v for k, v in (raw.get("planet_effects") or {}).items()})
     try:
         stations = _get_v2("space-stations")
     except Exception:   # the station feed is a bonus: never lose the war feed over it
         stations = []
-    return _build(_get("assignments"), _get("campaigns"), stations)
+    return _build(_get("assignments"), _get("campaigns"), stations, _official_effects())
 
 
 def _get_v2(path: str):
@@ -237,6 +302,95 @@ def _fallback(now: float) -> dict:
     if _cache["data"] is not None and now - _cache["ok_at"] < STALE_S:
         return {"ok": True, "stale": True, "fetched": _cache["ok_at"], **_cache["data"]}
     return {"ok": False, "error": _cache["error"], "orders": [], "planets": []}
+
+
+# ---------------------------------------------------------------- the galactic map
+# Every planet (position, sector, owner, supply lines) from the community API, merged with the live snapshot
+# (active fronts, Major Order targets, forces), plus where the squad's effort counts most right now.
+_gcache: dict = {"at": 0.0, "data": None, "error": None}
+OWNER = {"Humans": "h", "Terminids": "t", "Automaton": "a", "Automatons": "a", "Illuminate": "i"}
+
+
+def _focus(planets: list, snap: dict) -> list:
+    """The top active planets to fight on, each with its reasons (explainable, not a black box)."""
+    by = {p["i"]: p for p in planets}
+    mo = {p["i"] for p in planets if p.get("mo")}
+    total = sum(p.get("pl") or 0 for p in planets if p.get("act")) or 1
+    now = time.time()
+    out = []
+    for p in planets:
+        if not p.get("act"):
+            continue
+        score, why = 0.0, []
+        if p["i"] in mo:
+            score += 40; why.append(["mo"])
+        ev = p.get("ev")
+        if ev:
+            left_h = max(0.0, (ev.get("end", now) - now) / 3600)
+            score += 20 + (10 if left_h < 12 else 0); why.append(["defense", round(left_h), ev.get("pct")])
+        elif (p.get("lib") or 0) >= 70:
+            score += 15; why.append(["close", p["lib"]])
+        elif (p.get("lib") or 0) >= 40:
+            score += 5; why.append(["progress", p["lib"]])
+        near = [by[j]["n"] for j in p.get("w") or [] if j in by and j in mo and j != p["i"]]
+        near += [by[j]["n"] for j in by if p["i"] in (by[j].get("w") or []) and j in mo and j != p["i"]]
+        if near and p["i"] not in mo:
+            score += 8; why.append(["route", near[0]])
+        share = (p.get("pl") or 0) / total
+        if share >= 0.12:
+            score += 5; why.append(["crowd", round(share * 100)])
+        if score > 0:
+            out.append({"i": p["i"], "score": score, "why": why})
+    out.sort(key=lambda x: -x["score"])
+    return out[:3]
+
+
+def galaxy() -> dict:
+    """The whole galaxy for the map, cached CACHE_S. Never raises; {"ok": False} when there's nothing."""
+    now = time.time()
+    with _lock:
+        fresh = _gcache["data"] is not None and now - _gcache["at"] < CACHE_S
+    if not fresh:
+        try:
+            fx = os.environ.get("WARMIND_GALAXY_FIXTURE")
+            raw = json.loads(open(fx).read()) if fx else _get("planets")
+            with _lock:
+                _gcache.update(at=now, data=raw, error=None)
+        except Exception as e:   # noqa: BLE001
+            with _lock:
+                _gcache["error"] = f"{type(e).__name__}: {e}"[:200]
+                if _gcache["data"] is None:
+                    return {"ok": False, "error": _gcache["error"], "planets": []}
+    raw = _gcache["data"]
+    snap = snapshot()
+    live = {p["index"]: p for p in snap.get("planets") or []}
+    planets = []
+    for p in raw:
+        idx = p.get("index")
+        pos = p.get("position") or {}
+        mx, hp = p.get("maxHealth") or 0, p.get("health") or 0
+        owner = OWNER.get(p.get("currentOwner"), "h")
+        ev = p.get("event")
+        lp = live.get(idx) or {}
+        row = {"i": idx, "n": _title(p.get("name") or ""), "s": p.get("sector") or "", "x": round(pos.get("x") or 0, 4),
+               "y": round(pos.get("y") or 0, 4), "o": owner, "w": p.get("waypoints") or [],
+               "pl": (p.get("statistics") or {}).get("playerCount") or 0, "act": idx in live}
+        if owner != "h" and mx:
+            row["lib"] = round(100 * (1 - hp / mx))
+        if ev:
+            emx, ehp = ev.get("maxHealth") or 0, ev.get("health") or 0
+            try:
+                from datetime import datetime
+                end = datetime.fromisoformat(str(ev.get("endTime")).replace("Z", "+00:00")).timestamp()
+            except Exception:   # noqa: BLE001
+                end = None
+            row["ev"] = {"f": OWNER.get(ev.get("faction"), "a"), "pct": round(100 * (1 - ehp / emx)) if emx else None, "end": end}
+        if lp:
+            row.update(mo=bool(lp.get("mo")), enemy=lp.get("enemy"), forces=lp.get("forces") or [],
+                       hz=lp.get("hazard_names") or [], biome=lp.get("biome") or "", fx=lp.get("effect_names") or [])
+        planets.append(row)
+    return {"ok": True, "stale": bool(snap.get("stale")), "fetched": _gcache["at"], "planets": planets,
+            "focus": _focus(planets, snap), "orders": snap.get("orders") or []}
 
 
 def status() -> dict:

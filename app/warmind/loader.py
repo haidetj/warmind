@@ -17,6 +17,12 @@ def _load(name: str):
         return yaml.safe_load(fh)
 
 
+@functools.lru_cache(maxsize=None)
+def _load_json(name: str):
+    with open(DATA / name) as fh:
+        return json.load(fh)
+
+
 def hazards() -> dict:
     """hazard_id -> {description, modifiers:{kit_tag: float}, ...}."""
     return _load("hazards.yaml")
@@ -150,6 +156,14 @@ PERMITS = [("Offensive", ["Orbital", "Eagle"]), ("Supply", ["Support Weapons", "
 def armory_meta() -> dict:
     p = DATA / "armory.json"
     return json.loads(p.read_text()) if p.exists() else {}
+
+
+@functools.lru_cache(maxsize=None)
+def enemies() -> dict:
+    """The enemy encyclopedia synced from the wiki (sync/verify_wiki.py --enemies): {"enemies": {name: ...},
+    "subfactions": {name: ...}}. Empty until the first sync."""
+    p = DATA / "enemies.json"
+    return json.loads(p.read_text()) if p.exists() else {"enemies": {}, "subfactions": {}}
 
 
 def pictures() -> dict:

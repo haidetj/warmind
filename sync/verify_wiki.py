@@ -561,7 +561,202 @@ def structures_wiki() -> dict:
     return {"fetched": time.strftime("%Y-%m-%d"), "categories": members, "pages": pages}
 
 
+def _templates(text: str, name: str) -> list[dict]:
+    """Every {{name ...}} template in text (nested templates kept whole), as {param: value}."""
+    out, i = [], 0
+    pat = re.compile(r"\{\{\s*" + re.escape(name) + r"\s*\|", re.I)
+    while True:
+        m = pat.search(text, i)
+        if not m:
+            return out
+        depth, j = 0, m.start()
+        while j < len(text):
+            if text.startswith("{{", j):
+                depth += 1; j += 2; continue
+            if text.startswith("}}", j):
+                depth -= 1; j += 2
+                if depth == 0:
+                    break
+                continue
+            j += 1
+        body, params, cur, d = text[m.end():j - 2], {}, "", 0
+        parts = []
+        for ch in body:   # top-level pipes only
+            if ch in "{[":
+                d += 1
+            elif ch in "}]":
+                d -= 1
+            if ch == "|" and d == 0:
+                parts.append(cur); cur = ""
+            else:
+                cur += ch
+        parts.append(cur)
+        for p in parts:
+            if "=" in p:
+                k, v = p.split("=", 1)
+                params[k.strip().lower()] = v.strip()
+        out.append(params)
+        i = j
+
+
+def plain(text: str, limit: int = 0) -> str:
+    """Wikitext to plain text: links to their labels, a few templates to words, the rest dropped."""
+    t = re.sub(r"<!--.*?-->|<ref[^>]*/>|<ref[^>]*>.*?</ref>", "", text or "", flags=re.S)
+    t = re.sub(r"\{\{Difficulty\|(\d+)[^}]*\}\}", r"D\1", t)
+    t = re.sub(r"\{\{Damage\|[^|}]*\|([^|}]*)(\|[^}]*)?\}\}", r"\1", t)
+    t = re.sub(r"\{\{(?:PAGENAME)\}\}", "", t)
+    t = re.sub(r"\{\{(?:[Ii]con|[Ss]tratagem|[Ll]ink|[Ww]eapon|[Ee]nemy|[Ii]tem)[^|}]*\|([^|}]+)[^}]*\}\}", r"\1", t)
+    for _ in range(4):
+        t = re.sub(r"\{\{[^{}]*\}\}", "", t)
+    t = re.sub(r"\[\[(?:File|Image|Category):[^\]]*\]\]", "", t)
+    t = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]+)\]\]", r"\1", t)
+    t = re.sub(r"\[https?://\S+ ([^\]]+)\]", r"\1", t)
+    t = re.sub(r"'''?|<[^>]+>", "", t)
+    t = re.sub(r"^\s*[*#:;]+\s*", "• ", t, flags=re.M)
+    t = re.sub(r"\{\|.*?\|\}", "", t, flags=re.S)   # tables
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    if limit and len(t) > limit:
+        t = t[:limit].rsplit(" ", 1)[0] + "…"
+    return t
+
+
+def _section(text: str, title: str) -> str:
+    m = re.search(r"\n==\s*" + re.escape(title) + r"\s*==\s*\n(.*?)(?=\n==[^=]|\Z)", text, re.S)
+    return m.group(1) if m else ""
+
+
+ENEMY_FACTIONS = {"terminids": "terminids", "terminid": "terminids", "automatons": "automatons", "automaton": "automatons",
+                  "illuminate": "illuminate"}
+# a specialized unit's infobox names its subfaction as the faction
+SUBFACTION_FRONT = {"caustic strain": "terminids", "predator strain": "terminids", "spore burst strain": "terminids",
+                    "rupture strain": "terminids", "noxious strain": "terminids", "hive lords": "terminids", "dragonroaches": "terminids",
+                    "jet brigade": "automatons", "incineration corps": "automatons", "cyborg legion": "automatons",
+                    "botnet squadron": "automatons", "appropriators": "illuminate", "vote snatchers": "illuminate",
+                    "the great host": "illuminate", "invasion fleet": "illuminate", "mindless masses": "illuminate"}
+ENEMY_IMG = IMAGES / "enemies"
+
+
+def _int(v):
+    n = _num(v)
+    return int(n) if n is not None and n == int(n) else n
+
+
+def enemies(pictures: bool = True) -> dict:
+    """Every enemy the wiki has an Infobox Enemy for: faction, health, armour, size, minimum
+    difficulty, description, the tactical notes, and the Anatomy table (each body part: health,
+    armour value, durability, share of damage passed to the main body, fatal or not, a picture of
+    the part), plus which subfaction (Jet Brigade, Predator Strain ...) fields it. Pictures go to
+    app/static/img/enemies (needs Pillow for WebP)."""
+    d = api(action="query", list="embeddedin", eititle="Template:Infobox Enemy", eilimit=500, einamespace=0)
+    titles = [x["title"] for x in d.get("query", {}).get("embeddedin", [])]
+    raw, out, icons, parts_img = {}, {}, {}, {}
+    for t in titles:
+        title, text = wikitext(t)
+        time.sleep(0.15)
+        if not text:
+            continue
+        text = text.replace("{{PAGENAME}}", title)
+        ib = (_templates(text, "Infobox Enemy") or [{}])[0]
+        fv = plain(ib.get("faction", "")).strip()
+        fac = ENEMY_FACTIONS.get(fv.lower()) or SUBFACTION_FRONT.get(fv.lower())
+        if not fac:   # Helldivers, SEAF, civilians: not enemies
+            continue
+        own_sub = fv if fv.lower() in SUBFACTION_FRONT else None
+        raw[title] = text
+        parts = []
+        for r in _templates(text, "Anatomy Row"):
+            name = plain(r.get("part_name", "")).strip()
+            if not name:
+                continue
+            name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)   # "TorsoArmor (2)" -> "Torso armor (2)"
+            name = name[:1].upper() + name[1:].lower()
+            part = {"part": name, "health": _int(r.get("health")), "armor": _int(r.get("av")),
+                    "durable": _int(r.get("durability")), "to_main": _int(r.get("percent_to_main")),
+                    "fatal": plain(r.get("fatal", "")).strip().lower().startswith("y"),
+                    "explosive_resist": _int(r.get("exdr")), "bleed": plain(r.get("bleed", "")) or None}
+            img = (r.get("front_image") or r.get("side_image") or "").strip()
+            if img:
+                key = title + " · " + name
+                parts_img[key] = img
+                part["_img"] = key
+            parts.append({k: v for k, v in part.items() if v not in (None, "", "-")})
+        tac = plain(_section(text, "Tactical Information"), 1400)
+        out[title] = {"name": title, "faction": fac, "health": _int(ib.get("health")), "size": _int(ib.get("size")),
+                      "min_difficulty": _int(plain(ib.get("min_difficulty", ""))), "fire_mult": _num(ib.get("fire_mult")),
+                      "stagger": _int(ib.get("stagger_req")), "rank": _int(ib.get("rank")),
+                      "description": plain(ib.get("description", ""), 400),
+                      "damage": plain(ib.get("damage", "").replace("<hr>", " · "), 240) or None,
+                      "tactics": tac or None, "parts": parts,
+                      "wiki": "https://helldivers.wiki.gg/wiki/" + urllib.parse.quote(title.replace(" ", "_"))}
+        if own_sub:
+            out[title]["subfactions"] = [own_sub]
+        if ib.get("image"):
+            icons[title] = ib["image"].strip()
+    # subfactions: their pages link the units they field
+    subs = {}
+    d = api(action="query", list="categorymembers", cmtitle="Category:Subfactions", cmlimit=200, cmnamespace=0)
+    for m in d.get("query", {}).get("categorymembers", []):
+        title, text = wikitext(m["title"])
+        time.sleep(0.15)
+        if not text:
+            continue
+        text = text.replace("{{PAGENAME}}", title)
+        ib = (_templates(text, "Infobox Subfaction") or _templates(text, "Infobox Faction") or [{}])[0]
+        links = {plain("[[" + x + "]]") for x in re.findall(r"\[\[([^\]|#]+)", text)}
+        units = sorted(n for n in out if n in links and n != title)
+        intro = plain(re.split(r"\n==", re.sub(r"^\{\{.*?\n\}\}", "", text, flags=re.S), maxsplit=1)[0], 600)
+        fac = ENEMY_FACTIONS.get(plain(ib.get("faction", "")).strip().lower()) or \
+            (next((out[u]["faction"] for u in units), None))
+        subs[title] = {"name": title, "faction": fac, "units": units, "about": intro or None,
+                       "wiki": "https://helldivers.wiki.gg/wiki/" + urllib.parse.quote(title.replace(" ", "_"))}
+        if ib.get("image"):
+            icons["sub:" + title] = ib["image"].strip()
+    for s in subs.values():
+        s["faction"] = s.get("faction") or SUBFACTION_FRONT.get(s["name"].lower())
+        # signature units name the subfaction as their faction; the rest are this front's regulars it also fields
+        s["signature"] = sorted(n for n, e in out.items() if s["name"] in (e.get("subfactions") or []))
+        s["units"] = sorted(set(s["signature"]) | {u for u in s["units"] if out[u]["faction"] == s["faction"]})
+        for u in s["units"]:
+            if s["name"] not in out[u].setdefault("subfactions", []):
+                out[u]["subfactions"].append(s["name"])
+    if pictures:
+        got = _fetch_files(icons, ENEMY_IMG, "/img/enemies/", 320, trim=True)
+        for k, url in got.items():
+            if k.startswith("sub:"):
+                subs[k[4:]]["img"] = url
+            elif k in out:
+                out[k]["img"] = url
+        got = _fetch_files(parts_img, ENEMY_IMG / "parts", "/img/enemies/parts/", 220, trim=True)
+        for e in out.values():
+            for p in e["parts"]:
+                k = p.pop("_img", None)
+                if k and k in got:
+                    p["img"] = got[k]
+        used = {e.get("img") for e in out.values()} | {s.get("img") for s in subs.values()} | \
+            {p.get("img") for e in out.values() for p in e["parts"]}
+        for f in list(ENEMY_IMG.rglob("*.*")):   # pictures of parts / enemies that are gone (or renamed)
+            if "/img/enemies/" + str(f.relative_to(ENEMY_IMG)) not in used:
+                f.unlink()
+    else:
+        for e in out.values():
+            for p in e["parts"]:
+                p.pop("_img", None)
+    return {"fetched": time.strftime("%Y-%m-%d"), "enemies": dict(sorted(out.items())), "subfactions": dict(sorted(subs.items()))}
+
+
 if __name__ == "__main__":
+    if "--enemies" in sys.argv:
+        out = ROOT / "app" / "warmind" / "data" / "enemies.json"
+        data = enemies(pictures="--no-pictures" not in sys.argv)
+        out.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+        by = {}
+        for e in data["enemies"].values():
+            by[e["faction"]] = by.get(e["faction"], 0) + 1
+        print(f"enemies: {by}; {sum(len(e['parts']) for e in data['enemies'].values())} body parts; "
+              f"{sum(1 for e in data['enemies'].values() if e.get('img'))} pictures; subfactions: "
+              f"{ {k: len(v['units']) for k, v in data['subfactions'].items()} }")
+        sys.exit(0)
     if "--structures" in sys.argv:
         out = ROOT / "sync" / "structures_wiki.json"
         data = structures_wiki()
