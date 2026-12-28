@@ -44,7 +44,8 @@ def main():
          "from": g, "to": up, "because": "cooldown 140s to 100s", "sources": SRC},
         # 2 approved: mission gate
         {"line": 2, "target": "mission", "name": "destroy_command_bunkers", "field": "difficulty_max",
-         "from": bunkers["difficulty_max"], "to": 6, "because": "replaced at 7+", "sources": SRC},
+         "from": bunkers["difficulty_max"], "to": bunkers["difficulty_max"] - 1, "because": "replaced at 7+",
+         "sources": SRC},
         # 3 rejected by the reviewer
         {"line": 3, "target": "item", "name": "P-4 Senator", "field": "grade.automatons",
          "from": senator["grade"]["automatons"], "to": "S" if senator["grade"]["automatons"] == "A" else "A",
@@ -62,6 +63,9 @@ def main():
          "because": "x", "sources": SRC},
         {"line": 9, "target": "item", "name": "P-4 Senator", "field": "name", "from": "P-4 Senator", "to": "P-5",
          "because": "x", "sources": SRC},
+        # gate: the support_weapon tag can't be dropped while the category still says support
+        {"line": 12, "target": "item", "name": "MS-11 Solo Silo", "field": "tags",
+         "from": ["support_weapon", "heavy_pen"], "to": ["heavy_pen"], "because": "x", "sources": SRC},
         # 10 approved: tags (order of `from` doesn't matter)
         {"line": 10, "target": "item", "name": "P-4 Senator", "field": "coverage", "from": senator["coverage"],
          "to": ["at"], "because": "x", "sources": SRC},
@@ -79,14 +83,14 @@ def main():
                                    {"id": "c2", "verdict": "approve", "reason": "confirmed"},
                                    {"id": "c3", "verdict": "reject", "reason": "+2 rounds is not a tier"},
                                    {"id": "c4", "verdict": "approve", "reason": "should be ignored"},
-                                   {"id": "c10", "verdict": "approve", "reason": "ok"}]})
+                                   {"id": "c11", "verdict": "approve", "reason": "ok"}]})
 
-    review = [f"line {i}" for i in range(1, 13)]
+    review = [f"line {i}" for i in range(1, 14)]
     md = "\n".join(br.run(review, "notes", ask, VOCAB, SITUATION, data=d, validate=False))
     assert len(calls) == 2, calls
     items2, missions2 = br.read_items(d), br.read_missions(d)
     assert items2["EAT-700 Expendable Napalm"][1]["grade"]["terminids"] == up
-    assert missions2["destroy_command_bunkers"]["difficulty_max"] == 6
+    assert missions2["destroy_command_bunkers"]["difficulty_max"] == bunkers["difficulty_max"] - 1
     assert items2["P-4 Senator"][1]["coverage"] == ["at"]
     assert items2["P-4 Senator"][1]["grade"] == senator["grade"], "a rejected change was applied"
     assert items2["P-4 Senator"][1]["tags"] == senator["tags"], "a gated change was applied"
@@ -96,10 +100,10 @@ def main():
     assert all(items2[n] == items[n] for n in same) and len(items2) == len(items)
     assert {k: v for k, v in missions2.items() if k != "destroy_command_bunkers"} == \
            {k: v for k, v in missions.items() if k != "destroy_command_bunkers"}
-    for want in ("10 proposed → 4 passed the code gate → 3 approved", "Rejected by the reviewer",
+    for want in ("11 proposed → 4 passed the code gate → 3 approved", "Rejected by the reviewer",
                  "+2 rounds is not a tier", "unknown tags ['made_up_tag']", "the data says 'A'",
                  "more than one step", "no source URL", "no item named", "can't be changed on an item",
-                 "No data change needed (1)", "Not looked at", "line 12"):
+                 "follows the item's category", "No data change needed (1)", "Not looked at", "line 13"):
         assert want in md, (want, md)
 
     # no approvals -> no writes; no proposals -> the reviewer isn't paid for

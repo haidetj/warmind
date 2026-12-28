@@ -229,6 +229,10 @@ def gate(change, items, missions, vocab, situation) -> str | None:
     bad = [x for x in to if x not in allowed]
     if bad:
         return f"unknown {field} {bad}"
+    if field == "tags" and change["target"] == "item" and ("support_weapon" in to) != ("support_weapon" in now):
+        # the engine's one-support-weapon rule reads `category: support` (a wiki fact this review can't
+        # change), so the tag has to keep saying the same thing as the category
+        return "the support_weapon tag follows the item's category, which this review can't change"
     if field == "factions" and not to:
         return "a mission needs at least one faction"
     return None
