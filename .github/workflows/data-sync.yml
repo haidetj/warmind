@@ -7,7 +7,13 @@ name: data-sync
 #                notes, advance state, and open an issue.
 #   - draft    : if any patch is pending, sync/draft_update.py asks Claude (with web
 #                search, sourced names only) for the seed additions, validates them in
-#                code, and opens a draft PR. Needs the ANTHROPIC_API_KEY Actions secret.
+#                code, then sync/balance_review.py has WARMIND propose edits for the patch's
+#                balance changes and a second agent review them (only approved, gated edits
+#                are written). With sync/config.json "automerge": true and the validation +
+#                wiki checks green, the update goes straight to main and deploys; otherwise
+#                it opens a draft PR. Needs the ANTHROPIC_API_KEY Actions secret.
+#                One draft per set of patches: scheduled runs skip while a drafted branch
+#                for the same patches is waiting ("Run workflow" always drafts afresh).
 
 on:
   schedule:
@@ -28,6 +34,7 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
+  actions: write            # the draft job starts the deploy after an automerge
 
 jobs:
   validate:
@@ -39,6 +46,8 @@ jobs:
       - run: pip install --quiet pyyaml
       - name: Validate seed is coherent
         run: python3 sync/validate_data.py
+      - name: Balance review gate (canned replies, no API)
+        run: python3 tests/test_balance_review.py > /dev/null
 
   watch:
     if: github.event_name != 'push'
@@ -92,7 +101,7 @@ jobs:
     needs: watch
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main }          # the watch job may have just committed new pending patches
+        with: { ref: main, fetch-depth: 2 }   # the watch job may have just committed new pending patches
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Skip if a data-sync PR is open or was just declined
@@ -107,8 +116,25 @@ jobs:
           C=$(gh pr list --state closed --limit 30 --json headRefName,mergedAt,closedAt \
                --jq "[.[] | select((.headRefName | startswith(\"data-sync/\")) and .mergedAt == null and .closedAt > \"$WEEK\")] | length")
           if [ "${REQUEUE_INPUT}" = "" ] && [ "$C" != "0" ]; then N=$((N + C)); echo "A data-sync draft was closed unmerged in the last 7 days — skipping the redraft."; fi
-          echo "count=$N" >> "$GITHUB_OUTPUT"
           if [ "$N" != "0" ]; then echo "A data-sync PR is open or was just declined — nothing to draft."; fi
+          # A drafted branch can be waiting with no PR (Actions may not be allowed to open PRs).
+          # Don't pay Claude to draft the same patches again every day: skip a scheduled run when the
+          # newest data-sync/* branch differs from main and already covers the newest pending patch.
+          if [ "$N" = "0" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            LAST=$(git ls-remote --heads origin 'data-sync/*' | sed 's#.*refs/heads/##' | sort -V | tail -1)
+            if [ -n "$LAST" ] && git fetch -q --depth 1 origin "$LAST"; then
+              NEWEST=$(python3 -c "import json; print((json.load(open('sync/state.json')).get('pending') or [''])[-1])")
+              DONE=$(git show FETCH_HEAD:sync/state.json | python3 -c "import json,sys; print(json.load(sys.stdin).get('processed_gid',''))")
+              if ! git diff --quiet HEAD FETCH_HEAD -- app/warmind/data sync/state.json \
+                 && { [ -z "$NEWEST" ] || [ "$NEWEST" = "$DONE" ]; }; then
+                N=1
+                MSG="\`$LAST\` already holds the draft for these patches and is waiting to be merged: https://github.com/${GITHUB_REPOSITORY}/compare/main...${LAST}?expand=1 (Run workflow by hand to draft again.)"
+                echo "::warning title=Data-sync draft is waiting::$MSG"
+                echo "### Data-sync: a draft is waiting" >> "$GITHUB_STEP_SUMMARY"; echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          fi
+          echo "count=$N" >> "$GITHUB_OUTPUT"
       - name: Draft the seed update
         if: steps.open.outputs.count == '0'
         env:
@@ -125,7 +151,10 @@ jobs:
           fi
           python3 sync/draft_update.py
           # gate the draft on the wiki facts (bot-opened PRs don't trigger data-verify)
-          { echo; echo "### Wiki import"; cat /tmp/import.txt; echo; python3 sync/verify_wiki.py --offline || true; } > /tmp/verify.md
+          WIKI_OK=1
+          { echo; echo "### Wiki import"; cat /tmp/import.txt; echo; python3 sync/verify_wiki.py --offline || WIKI_OK=0; } > /tmp/verify.md
+          # automerge only a seed that is coherent AND agrees with the wiki's facts
+          if [ "$WIKI_OK" = "1" ] && python3 sync/validate_data.py > /dev/null; then touch /tmp/checks_green; fi
           if [ -f sync/.draft_summary.md ]; then cat /tmp/verify.md >> sync/.draft_summary.md
           elif ! git diff --quiet -- app/warmind/data; then
             { echo "Wiki import found new items (no pending patch)."; cat /tmp/verify.md; } > sync/.draft_summary.md
@@ -151,6 +180,29 @@ jobs:
           { echo "data-sync: seed update for pending HD2 patches"; echo; cat /tmp/body.md; } > /tmp/msg.md
           git commit -F /tmp/msg.md
           for i in 1 2 3 4; do git push -u origin "$BRANCH" && break || { echo "retry $i"; sleep $((2**i)); }; done
+          # this draft replaces every earlier data-sync/* branch that never got a PR
+          KEEP=$(gh pr list --state open --json headRefName --jq '.[].headRefName')
+          for b in $(git ls-remote --heads origin 'data-sync/*' | sed 's#.*refs/heads/##'); do
+            [ "$b" = "$BRANCH" ] && continue
+            echo "$KEEP" | grep -qxF "$b" && continue
+            git push -q origin --delete "$b" && echo "removed superseded draft $b" || true
+          done
+          # Automerge (sync/config.json): checks green -> fast-forward main, deploy, close the patch issues.
+          AUTO=$(python3 -c "import json; print(json.load(open('sync/config.json')).get('automerge') is True)" 2>/dev/null || echo False)
+          if [ "$AUTO" = "True" ] && [ ! -f /tmp/checks_green ]; then
+            echo "::warning title=Data-sync not automerged::validate_data.py or the wiki fact check failed, so this draft waits for a human."
+          fi
+          if [ "$AUTO" = "True" ] && [ -f /tmp/checks_green ] && git push origin "HEAD:main"; then
+            SHA=$(git rev-parse HEAD)
+            echo "### Data-sync: merged to main ($SHA)" >> "$GITHUB_STEP_SUMMARY"; cat /tmp/body.md >> "$GITHUB_STEP_SUMMARY"
+            for n in $(gh issue list --label data-sync --state open --json number --jq '.[].number'); do
+              gh issue close "$n" --comment "Handled by the automerged data-sync update https://github.com/${GITHUB_REPOSITORY}/commit/$SHA (what was added, what the balance review applied and rejected, and the sources are in the commit message)." || true
+            done
+            git push -q origin --delete "$BRANCH" || true
+            # a push made with the workflow token starts no other workflow: start the deploy when the app's data changed
+            if ! git diff --quiet HEAD~1 HEAD -- app; then gh workflow run deploy.yml --ref main || echo "::warning::couldn't start the deploy; run it from the Actions tab"; fi
+            exit 0
+          fi
           # pushes made with the workflow token don't trigger other workflows, so open the PR here
           for n in $(gh issue list --label data-sync --state open --json number --jq '.[].number'); do echo "Closes #$n" >> /tmp/body.md; done
           if gh pr create --draft --base main --head "$BRANCH" --title "Data sync: seed update for new HD2 patches" --body-file /tmp/body.md; then exit 0; fi

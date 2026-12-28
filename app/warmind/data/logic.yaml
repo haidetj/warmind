@@ -247,7 +247,7 @@ failure_modes:
   - {risk: "Screenshot misread", effect: "Wrong oath verdict, skewed career totals", guard: "Fix a number (re-judges oaths), re-upload replaces, numbers shown for verification"}
   - {risk: "Planner invents gear or breaks rules", effect: "Unusable kit", guard: "Name matching to owned gear, resolve_squad(override) re-check, why-line cleanup"}
   - {risk: "Planner slow or down", effect: "Squad waits", guard: "Head start between missions; 100 s cut-over to the engine's set, pinned; budget caps"}
-  - {risk: "Game patch changes items", effect: "Stale data", guard: "data-verify against the wiki on every data change; patch watcher opens an issue"}
+  - {risk: "Game patch changes items", effect: "Stale data", guard: "data-verify against the wiki on every data change; patch watcher opens an issue; the daily draft adds new gear, and balance changes are proposed by WARMIND, reviewed by a second agent and gated in code before they are applied"}
   - {risk: "Spend runs away", effect: "Bill", guard: "Caps per table, connection, diver and day; every call priced in api_usage; /?costs"}
   - {risk: "One process, SQLite", effect: "Caches (db.GEN, plans in flight) are per process", guard: "Render runs one instance; scale-out would need a shared cache and Postgres"}
 

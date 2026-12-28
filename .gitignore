@@ -4,3 +4,5 @@ __pycache__/
 *.db-*
 .venv/
 sync/.draft_summary.md
+sync/.draft_review.json
+sync/.automerge

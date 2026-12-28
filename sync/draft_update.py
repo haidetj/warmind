@@ -31,8 +31,12 @@ sys.path.insert(0, str(ROOT / "app"))
 
 from warmind import loader  # noqa: E402
 
+sys.path.insert(0, str(SYNC))
+import balance_review  # noqa: E402
+
 MODEL = os.environ.get("WARMIND_DRAFT_MODEL", "claude-opus-5-5")
 SUMMARY = SYNC / ".draft_summary.md"
+REVIEW = SYNC / ".draft_review.json"      # the balance lines + notes, to re-run balance_review.py by hand
 
 # Spend bounds for one draft (a patch is roughly weekly). Estimates use list prices
 # for the drafting model; the hard ceiling is the API key's monthly limit in the Console.
@@ -114,7 +118,7 @@ def pending_notes(state):
     return out
 
 
-def ask_claude(prompt: str) -> str:
+def ask_claude(prompt: str, model: str | None = None) -> str:
     import anthropic
 
     client = anthropic.Anthropic()
@@ -126,7 +130,7 @@ def ask_claude(prompt: str) -> str:
     # every continuation re-sends the context, so this is the main cost lever)
     for _ in range(MAX_CONTINUATIONS):
         with client.beta.messages.stream(
-            model=MODEL, max_tokens=32000,
+            model=model or MODEL, max_tokens=32000,
             thinking={"type": "adaptive"}, output_config={"effort": "high"},
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",
             tools=tools, messages=messages,
@@ -332,6 +336,19 @@ def main() -> int:
     append_items(by_section)
     append_missions(new_missions)
 
+    # balance changes to existing gear: WARMIND proposes, a second agent reviews, code gates.
+    # A failure here never loses the additions above: the lines just stay with the human.
+    balance_md, balance_err = [], ""
+    notes_text = "\n\n---\n\n".join(f"[patch {g}]\n{n}" for g, n in notes)
+    review_lines = [r for r in proposal.get("review") or [] if isinstance(r, str)]
+    REVIEW.write_text(json.dumps({"review": review_lines, "notes": notes_text}, indent=1, ensure_ascii=False) + "\n")
+    if review_lines and os.environ.get("WARMIND_BALANCE_REVIEW", "1") != "0":
+        try:
+            balance_md = balance_review.run(review_lines, notes_text, ask_claude, vocab, situation)
+        except Exception as e:
+            balance_err = f"{type(e).__name__}: {e}"
+            log(f"::warning title=Balance review failed::{balance_err}")
+
     newest = notes[-1][0]
     state["pending"] = [g for g in state.get("pending", []) if g not in {g for g, _ in notes}]
     state["processed_gid"] = newest
@@ -343,8 +360,15 @@ def main() -> int:
           f"({dt.date.today().isoformat()}). Every added entry cites its sources; review them before merging.",
           "", "### Summary", proposal.get("summary", "(none)"), "", "### Added"]
     md += [f"- **{n}** ({sec}{', ' + wb if wb else ''}): " + ", ".join(src[:3]) for sec, n, wb, src in accepted] or ["- nothing"]
-    if proposal.get("review"):
-        md += ["", "### Needs a human (balance changes, not auto-applied)"] + [f"- [ ] {r}" for r in proposal["review"]]
+    if balance_md:
+        md += balance_md
+        md += ["", "<details><summary>The balance lines as drafted (" + str(len(review_lines)) + ")</summary>", ""]
+        md += [f"{i}. {r}" for i, r in enumerate(review_lines, 1)] + ["", "</details>"]
+    elif review_lines:
+        md += ["", "### Needs a human (balance changes, not auto-applied)"]
+        if balance_err:
+            md += [f"The balance review didn't run ({balance_err}), so nothing was applied.", ""]
+        md += [f"- [ ] {r}" for r in review_lines]
     if rejected:
         md += ["", "### Proposed but rejected by validation"] + [f"- {n}: {w}" for n, w in rejected]
     if proposal.get("skipped"):
