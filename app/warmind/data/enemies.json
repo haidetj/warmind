@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-13",
+ "fetched": "2026-12-28",
  "enemies": {
   "Agitator": {
    "name": "Agitator",
@@ -450,7 +450,7 @@
    "rank": 1,
    "description": "Flying Automaton unit that circles the battlefield before descending in strafing runs using their dual Fusion Gatling Cannons.",
    "damage": "12 Fusion Gatling Cannons",
-   "tactics": "• The Strafer's attack run is telegraphed by a distinct siren, alerting Helldivers to their presence.\n• Its high-altitude attack run can make it difficult to attack if noticed too late, making it important to catch the Strafer when it is starting its run.\n• The Strafer is most vulnerable during its attack run, where it can be shot down by any penetration weapon. \n• Weapons well-suited to dispatching Stingrays or Gunships (such as LAS-44 Nova, AC-8 Autocannon, and AMW-20 Apex) are also ideal for destroying Strafers. \n• As it performs its downward dive, the Strafer becomes significantly easier to hit as it moves in a predictable path.\n• Just after completing its strafing run, the Strafer will perform an 180 degree turn, moving slowly and predictably and presenting a large profile. During this maneuver, even lower-damage weapons like the LAS-58 Talon can destroy the Strafer quickly.\n• The Strafer's boxy shape means that glancing hits, such as to the top of the craft while facing it head-on, are likely to ricochet due to the shallow angle of approach. \n• Homing weapons such as the StA-X3 W.A.S.P. Launcher, and FAF-14 Spear will chase after the Strafer. However, they are likely to miss if not fired directly at the Strafer during its dive.\n• The Strafer's speed and turn radius can often outlast or shake off homing missiles, making them far more difficult to hit with such weapons…",
+   "tactics": "• The Strafer's attack run is telegraphed by a distinct siren, alerting Helldivers to their presence.\n• Its high-altitude attack run can make it difficult to attack if noticed too late, making it important to catch the Strafer when it is starting its run.\n• The Strafer is most vulnerable during its attack run, where it can be shot down by any penetration weapon. \n• Weapons well-suited to dispatching Stingrays or Gunships (such as the APW-1 Anti-Materiel Rifle, MG-206 Heavy Machine Gun, or AC-8 Autocannon) are also ideal for destroying Strafers.\n• As it performs its downward dive, the Strafer becomes significantly easier to hit as it moves in a predictable path.\n• The Strafer's boxy shape means that glancing hits, such as to the top of the craft while facing it head-on, are likely to ricochet due to the shallow angle of approach.\n• Just after completing its strafing run, the Strafer will perform a 180 degree turn, presenting a large profile. During this maneuver, the Strafer exposes its most vulnerable components to Helldivers below it.\n• The wings and tail boom are notably fragile targets, having low health and no durability, and hitting these areas allows even anti-infantry weapons to quickly destroy the Strafer as long as they have the requisite penetration.\n• The CE-96 Lasgun is especially effective at this with its hitscan beams and penetration.\n• Helldivers should avoid…",
    "parts": [
     {
      "part": "Main",
@@ -470,17 +470,19 @@
      "to_main": 100,
      "fatal": true,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/autonomous-strafer-fuselage.webp"
     },
     {
-     "part": "Wings(2)",
+     "part": "Wings (2)",
      "health": 300,
      "armor": 3,
      "durable": 0,
      "to_main": 100,
      "fatal": true,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/autonomous-strafer-wings-2.webp"
     },
     {
      "part": "Tail",
@@ -490,7 +492,8 @@
      "to_main": 100,
      "fatal": true,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/autonomous-strafer-tail.webp"
     }
    ],
    "wiki": "https://helldivers.wiki.gg/wiki/Autonomous_Strafer",
@@ -1969,7 +1972,8 @@
      "durable": 70,
      "fatal": true,
      "explosive_resist": 0,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/crusher-main.webp"
     },
     {
      "part": "Helmet",
@@ -1979,7 +1983,8 @@
      "to_main": 0,
      "fatal": false,
      "explosive_resist": 30,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/crusher-helmet.webp"
     },
     {
      "part": "Head",
@@ -1989,7 +1994,8 @@
      "to_main": 100,
      "fatal": true,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/crusher-head.webp"
     },
     {
      "part": "Torso",
@@ -1999,7 +2005,8 @@
      "to_main": 100,
      "fatal": false,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/crusher-torso.webp"
     },
     {
      "part": "Arms (2)",
@@ -2009,7 +2016,8 @@
      "to_main": 100,
      "fatal": false,
      "explosive_resist": 20,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/crusher-arms-2.webp"
     },
     {
      "part": "Pelvis",
@@ -2019,7 +2027,8 @@
      "to_main": 100,
      "fatal": false,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/crusher-pelvis.webp"
     },
     {
      "part": "Legs (2)",
@@ -2029,7 +2038,8 @@
      "to_main": 100,
      "fatal": true,
      "explosive_resist": 70,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/crusher-legs-2.webp"
     }
    ],
    "wiki": "https://helldivers.wiki.gg/wiki/Crusher",
@@ -2998,7 +3008,7 @@
    "rank": 13,
    "description": "A piloted Illuminate war machine, with plasma guns and increased armor.",
    "damage": "110 Plasma Starcannon Charged Shot 60 Plasma Starcannon Charged Blast · 30 Plasma Starcannon Volley Shot 20 Plasma Starcannon Volley Blast · 35 Plasma Starcannon Bludgeon",
-   "tactics": "• Gatekeepers, unlike Veracitors have armor and prefer to stay further away. They have two ranged attacks.\n• A charged, large AOE Plasma Starcannon blast with immense damage that can ragdoll from a distance.\n• A telegraphed moderate damage, rapid-fire volley that slowly tracks the targeted Helldiver, similar to a Gazer.\n• The cockpit is similar to Veracitor cockpits, but it instead has armor. It is also protected by a rechargeable energy shield. When destroyed, the pilot is vulnerable to gunfire and when killed, will also destroy the mech.\n• Note the pilot is 50% durable, unlike the Veracitor's pilot, so they may require several more rounds to kill.\n• Similar to Berserkers and their sibling enemy Veracitors, Gatekeepers are highly resistant to pure explosive damage, as all limbs are immune to explosive damage.\n• The horn on the Gatekeeper's forehead is the unit's shield generator, similar to a Harvester. When destroyed, the pilot's shield is permanently disabled. It is, however armor.\n• Gatekeepers have a melee attack, but its use is uncommon and is easily avoided.\n• Firing a single high-damage shot (such as from the EAT-17 Expendable Anti-Tank or GR-8 Recoilless Rifle) to the connecting stump that holds the Pilot's Cockpit can instantly destroy said cockpit, killing the machine with it.",
+   "tactics": "• Gatekeepers, unlike Veracitors have armor and prefer to stay further away. They have two ranged attacks.\n• A charged, large AOE Plasma Starcannon blast with immense damage that can ragdoll from a distance.\n• A telegraphed moderate damage, rapid-fire volley that slowly tracks the targeted Helldiver, similar to a Gazer.\n• The cockpit is similar to Veracitor cockpits, but it instead has armor. It is also protected by a rechargeable energy shield. When destroyed, the pilot is vulnerable to gunfire and when killed, will also destroy the mech.\n• Note the pilot is 50% durable, unlike the Veracitor's pilot, so they may require several more rounds to kill.\n• Similar to Veracitors, Gatekeepers are highly resistant to pure explosive damage, as all limbs are immune to explosive damage.\n• The horn on the Gatekeeper's forehead is the unit's shield generator, similar to a Harvester. When destroyed, the pilot's shield is permanently disabled. It is, however armor.\n• Gatekeepers have a melee attack, but its use is uncommon and is easily avoided.\n• Firing a single high-damage shot (such as from the EAT-17 Expendable Anti-Tank or GR-8 Recoilless Rifle) to the connecting stump that holds the Pilot's Cockpit can instantly destroy said cockpit, killing the machine with it.",
    "parts": [
     {
      "part": "Main",
@@ -3775,7 +3785,7 @@
      "health": 150000,
      "armor": 10,
      "durable": 0,
-     "to_main": 25,
+     "to_main": 0,
      "fatal": false,
      "explosive_resist": 100,
      "bleed": "None",
@@ -3884,7 +3894,7 @@
      "health": 150000,
      "armor": 10,
      "durable": 0,
-     "to_main": 25,
+     "to_main": 0,
      "fatal": false,
      "explosive_resist": 100,
      "bleed": "None",
@@ -5653,7 +5663,7 @@
    "fire_mult": null,
    "stagger": null,
    "rank": null,
-   "description": "",
+   "description": "A variant of the Nursing Spewer which shoots slowing webs.",
    "damage": "55 Slash · 25 Envenoming/Intoxicating Crush +2/s Tongue, Poison Base (6s)} · 15 Web Arbalest · 15 Web Annihilation\n| damage_type = \n| min_difficulty = D5\n| fire_mult = 1\n| stagger_req = 30\n| rank = 9.2",
    "tactics": "=== Noxious Strain Specific ===\n• Due to their unique ability to leap at Helldivers inflicting Poison, and web spit attack capable of rendering a Helldiver nearly immobile, extra care should be taken to maintain safe distance from Noxious Spewers.\n• Upon a Helldiver becoming poisoned, they will be slowed and suffer the inability to sprint, allowing other Noxious Strain Terminids to close the gap on a Helldiver's position, and potentially inflict more doses of poison, worsening the effect.\n• Mobility such as the Jump Pack, Warp Pack and Hover Pack can enable a Helldiver to safely engage the Noxious Strain from distance.\n• Alternatively, shields such as the Shield Generator Backpack and Ballistic Shield can be used to block the attacks of Noxious Strain enemies to prevent being poisoned.\n• The Muscle Enhancement booster can be used to mitigate the slow of the Noxious Terminids, enabling a Helldiver to escape situations where enemies would normally be able to catch up.\n\n=== General ===\n• They are best killed by shooting their head, which is their weak spot. As they have light armor, every weapon can deal damage to it, with Support Weapons being especially effective at killing them quickly.\n• A single well-placed grenade near or under the Spewer will often one-shot or nearly kill it. The G-16 Impact grenade is especially effective, and can even kill 2 adjacent Spewers with a…",
    "parts": [
@@ -8944,6 +8954,7 @@
    ],
    "wiki": "https://helldivers.wiki.gg/wiki/Watcher",
    "subfactions": [
+    "Appropriators",
     "Invasion Fleet",
     "Mindless Masses",
     "Vote Snatchers"
@@ -8970,7 +8981,8 @@
      "durable": 0,
      "fatal": true,
      "explosive_resist": 0,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/wretch-main.webp"
     },
     {
      "part": "Head",
@@ -8980,7 +8992,8 @@
      "to_main": 100,
      "fatal": false,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/wretch-head.webp"
     },
     {
      "part": "Arms (4)",
@@ -8990,7 +9003,8 @@
      "to_main": 50,
      "fatal": false,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/wretch-arms-4.webp"
     },
     {
      "part": "Claws (2)",
@@ -9000,7 +9014,8 @@
      "to_main": 100,
      "fatal": false,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/wretch-claws-2.webp"
     },
     {
      "part": "Legs (2)",
@@ -9010,7 +9025,8 @@
      "to_main": 100,
      "fatal": false,
      "explosive_resist": 100,
-     "bleed": "None"
+     "bleed": "None",
+     "img": "/img/enemies/parts/wretch-legs-2.webp"
     }
    ],
    "wiki": "https://helldivers.wiki.gg/wiki/Wretch",
@@ -9033,7 +9049,8 @@
     "Overseer",
     "Stingray",
     "Veracitor",
-    "Voteless"
+    "Voteless",
+    "Watcher"
    ],
    "about": "The Appropriators are an Illuminate sub-faction comprised of \"pure\" Illuminate. As such, they do not contain any Voteless and contain much more ground-based enemies.",
    "wiki": "https://helldivers.wiki.gg/wiki/Appropriators",

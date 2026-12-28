@@ -65,7 +65,7 @@
  },
  "Inflammable": {
   "page": "Inflammable",
-  "text": "Provides ''' 75% ''' damage resistance to fire, allowing bearer to rest assured in their inflammability. '''''' is an armor passive in ''Helldivers 2''. == Description == == Explanation == You become much more resistant to the fire . Notable fire threats Environmental Hazards *Exploding barrels *Fire tornadoes *Volcano plants Enemies *Specific Automatons **Hulk Scorchers **Incineration Corps ***Pyro Troopers ***Incendiary MG Devastators ***Conflagration Devastators ***Incendiary Rocket Devastator ***Hulk Firebombers *Terminid Dragonroaches *Illuminate laser weapons **Harvesters **Gazers Helldivers *Primary weapons **AR-2 Coyote **SMG/FLAM-34 Stoker **FLAM-66 Torcher **LAS-5 Scythe **LAS-17 Double-Edge Sickle (overheating) **SG-225IE Breaker Incendiary **SG-451 Cookout *Secondary weapons **LAS-7 Dagger **P-72 Crisper *Throwables **G-10 Incendiary **G-13 Incendiary Impact **G-142 Pyrotech "
+  "text": "Provides ''' 75% ''' damage resistance to fire, allowing bearer to rest assured in their inflammability. '''''' is an armor passive in ''Helldivers 2''. == Description == == Explanation == You become much more resistant to the fire . == Armor List == == See Also == Other passives with similar effects: * * * == Change History == == References =="
  },
  "Integrated Explosives": {
   "page": "Integrated Explosives",
@@ -73,7 +73,7 @@
  },
  "Kinetic Displacement Mitigation": {
   "page": "Kinetic Displacement Mitigation",
-  "text": "Provides ''' 50% ''' damage resistance to fire, allowing bearer to rest assured in their inflammability. Gives the wearer a ''' 50% ''' chance to avoid grievous limb injury. Reduces damage taken from impact and collisions by ''' 30% '''. '''''' is an armor passive in ''Helldivers 2''. == Description == == Explanation == '''1.''' The wearer takes half as much damage from fire. '''2.''' If the effect triggers, hits that would ordinarily break a limb still deal full damage to your health, but the limb remains at 1 instead of breaking. '''3.''' The wearer takes moderately less damage from impacts (such as being ragdolled into terrain at high speed, or falling to the ground) and collisions (such as being run over by a FRV or Charger). Notable fire threats Environmental Hazards *Exploding barrels *Fire tornadoes *Volcano plants Enemies *Specific Automatons **Hulk Scorchers **Incineration Corps"
+  "text": "Provides ''' 50% ''' damage resistance to fire, allowing bearer to rest assured in their inflammability. Gives the wearer a ''' 50% ''' chance to avoid grievous limb injury. Reduces damage taken from impact and collisions by ''' 30% '''. '''''' is an armor passive in ''Helldivers 2''. == Description == == Explanation == '''1.''' The wearer takes half as much damage from fire. '''2.''' If the effect triggers, hits that would ordinarily break a limb still deal full damage to your health, but the limb remains at 1 instead of breaking. '''3.''' The wearer takes moderately less damage from impacts (such as being ragdolled into terrain at high speed, or falling to the ground) and collisions (such as being run over by a FRV or Charger). == Armor List == == See Also == Other passives with similar effects: * * * * * * * == Change History == == References =="
  },
  "Med-Kit": {
   "page": "Med-Kit",
@@ -89,7 +89,7 @@
  },
  "Personal Shield": {
   "page": "Personal Shield",
-  "text": "Fear is the mind killer. Armored by these, you must not fear because both are protected by the Personal Shield passive. However, take caution: firing the CE-96 Lasgun on a Personal Shield wearer may result in an undesired frequency harmonization that causes a sub-atomic reaction. '''''' is an armor passive in ''Helldivers 2''. == Description == == Explanation == 1. Provides a personal protective shield that blocks users from incoming projectile damage. 2. Shooting an ally equipped with a Personal Shield with a CE-96 Lasgun will result in an large explosion that kills the wearer. == Armor List == == See Also == Other passives with similar effects: * == Change History == == References =="
+  "text": "While the Personal Shield's Defensive Capabilities are remarkable, hitting it with a beam from the CE-96 Lasgun triggers an undesiered frequency harmonization that may cause Helldiver dismemberment. '''''' is an armor passive in ''Helldivers 2''. == Description == == Explanation == Provides a single-use personal protective shield that blocks users from incoming damage. * The shield has a limited durability of '''350''' HP with 50% ExDR and neither regenerates when damaged, nor recharges upon destruction. ** Once the shield is destroyed, the Helldiver is granted '''0.5s''' of invulnerability. The invulnerability period starts when the shield turns completely red and with a beeping sound playing, and ends when it bursts in a similar fashion to Illuminate shields. * Unlike other shields, the P-11 Stim Pistol is capable of stimming Helldivers while the Personal Shield is active. Shooting an "
  },
  "Reduced Signature": {
   "page": "Reduced Signature",

@@ -397,9 +397,8 @@
   }
  },
  "B/MD C4 Pack": {
-  "group": "Support Weapons",
+  "group": "Other",
   "icon": "/icons/b-md-c4-pack.svg",
-  "img": "/img/b-md-c4-pack.webp",
   "permit": "Supply",
   "stats": {
    "capacity": 1,
@@ -409,6 +408,14 @@
     "Detonate"
    ],
    "reload": 1.1
+  }
+ },
+ "BE-3 Hive": {
+  "group": "Special",
+  "img": "/img/be-3-hive.webp",
+  "stats": {
+   "capacity": 4,
+   "damage": 150
   }
  },
  "BFM-16 Tanker": {
@@ -422,6 +429,11 @@
  "BFM-77 Reformer": {
   "group": "Medium",
   "img": "/img/bfm-77-reformer.webp"
+ },
+ "BOM-30 Stone Burner": {
+  "group": "Other",
+  "icon": "/icons/bom-30-stone-burner.svg",
+  "permit": "Supply"
  },
  "BP-20 Correct Officer": {
   "group": "Medium",
@@ -496,6 +508,20 @@
  "CE-81 Juggernaut": {
   "group": "Medium",
   "img": "/img/ce-81-juggernaut.webp"
+ },
+ "CE-96 Lasgun": {
+  "group": "Energy-Based",
+  "img": "/img/ce-96-lasgun.webp",
+  "stats": {
+   "capacity": 4,
+   "damage": 40,
+   "dps": 533.33,
+   "modes": [
+    "Auto"
+   ],
+   "recoil": 2,
+   "rpm": 800
+  }
  },
  "CM-09 Bonesnapper": {
   "group": "Medium",
@@ -593,6 +619,13 @@
    "rpm": 100
   }
  },
+ "CQC-63 Crysknife": {
+  "group": "Melee",
+  "img": "/img/cqc-63-crysknife.webp",
+  "stats": {
+   "damage": 188
+  }
+ },
  "CQC-73 Entrenchment Tool": {
   "group": "Other"
  },
@@ -638,6 +671,21 @@
    "recoil": 163,
    "reload": 1.9,
    "rpm": 650
+  }
+ },
+ "DI-2 Shield Piercer": {
+  "group": "Support Weapons",
+  "icon": "/icons/di-2-shield-piercer.svg",
+  "img": "/img/di-2-shield-piercer.webp",
+  "permit": "Supply",
+  "stats": {
+   "capacity": 3,
+   "damage": 1000,
+   "modes": [
+    "Guided",
+    "Non-Guided"
+   ],
+   "rpm": 100
   }
  },
  "DP-00 Tactical": {
@@ -762,7 +810,7 @@
  "Eagle 500kg Bomb": {
   "group": "Eagle",
   "icon": "/icons/eagle-500kg-bomb.svg",
-  "permit": "Offense"
+  "permit": "Offensive"
  },
  "Eagle Airstrike": {
   "group": "Eagle",
@@ -846,6 +894,15 @@
    "reload": 3.25
   }
  },
+ "FRV Support: Gunner": {
+  "img": "/img/frv-support-gunner.svg"
+ },
+ "FRV Support: Incinerator": {
+  "img": "/img/frv-support-incinerator.svg"
+ },
+ "FRV Support: Supply": {
+  "img": "/img/frv-support-supply.svg"
+ },
  "FS-05 Marksman": {
   "group": "Heavy",
   "img": "/img/fs-05-marksman.webp"
@@ -908,6 +965,7 @@
   "group": "Special",
   "img": "/img/g-11-caltrops.webp",
   "stats": {
+   "capacity": 5,
    "damage": 50
   }
  },
@@ -1230,6 +1288,14 @@
   "group": "Heavy",
   "img": "/img/kdm-500-outrider.webp"
  },
+ "KDM-73 Dragoon": {
+  "group": "Medium",
+  "img": "/img/kdm-73-dragoon.webp"
+ },
+ "KDM-763 Pacesetter": {
+  "group": "Light",
+  "img": "/img/kdm-763-pacesetter.webp"
+ },
  "LAS-12 Sai": {
   "group": "Energy-Based",
   "img": "/img/las-12-sai.webp",
@@ -1286,6 +1352,15 @@
    ],
    "recoil": 2,
    "rpm": 700
+  }
+ },
+ "LAS-22 Shear": {
+  "group": "Energy-Based",
+  "img": "/img/las-22-shear.webp",
+  "stats": {
+   "capacity": 4,
+   "damage": 350,
+   "reload": 3
   }
  },
  "LAS-44 Nova": {
@@ -1593,7 +1668,6 @@
  "MS-11 Solo Silo": {
   "group": "Other",
   "icon": "/icons/ms-11-solo-silo.svg",
-  "img": "/img/ms-11-solo-silo.webp",
   "permit": "Supply",
   "stats": {
    "damage": 2500
@@ -1959,6 +2033,14 @@
    "reload": 5.15,
    "rpm": 600
   }
+ },
+ "PS-01 Interplanetary Soldier": {
+  "group": "Medium",
+  "img": "/img/ps-01-interplanetary-soldier.webp"
+ },
+ "PS-26 Death Commando": {
+  "group": "Light",
+  "img": "/img/ps-26-death-commando.webp"
  },
  "R-2 Amendment": {
   "group": "Marksman Rifles",
