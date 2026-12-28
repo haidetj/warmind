@@ -221,7 +221,7 @@ stratagems:
   - {name: "APW-1 Anti-Materiel Rifle", slot: stratagem, category: support, coverage: [at], tags: [heavy_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "ARC-3 Arc Thrower", slot: stratagem, category: support, coverage: [at, ch], tags: [energy, heavy_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "B/FLAM-80 Cremator", warbond: "Entrenched Division", slot: stratagem, category: support, coverage: [ch], tags: [fire_kit, support_weapon], backpack: true, grade: {terminids: B, automatons: C, illuminate: B}}
-  - {name: "B/MD C4 Pack", warbond: "Redacted Regiment", slot: stratagem, category: support, coverage: [at], tags: [heavy_pen], backpack: true, grade: {terminids: B, automatons: B, illuminate: B}}
+  - {name: "B/MD C4 Pack", warbond: "Redacted Regiment", slot: stratagem, category: support, coverage: [at], tags: [heavy_pen, support_weapon], backpack: true, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "CQC-1 One True Flag", warbond: "Masters of Ceremony", slot: stratagem, category: support, coverage: [ch], tags: [light_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "CQC-20 Breaching Hammer", warbond: "Siege Breakers", slot: stratagem, category: support, coverage: [at, st], tags: [heavy_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "CQC-9 Defoliation Tool", warbond: "Python Commandos", slot: stratagem, category: support, coverage: [at], tags: [heavy_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
@@ -233,7 +233,7 @@ stratagems:
   - {name: "M-1000 Maxigun", warbond: "Python Commandos", slot: stratagem, category: support, coverage: [ch], tags: [light_pen, support_weapon], backpack: true, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "MG-206 Heavy Machine Gun", slot: stratagem, category: support, coverage: [at], tags: [heavy_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "MGX-42 Bullet Storm", warbond: "Exo Experts", slot: stratagem, category: support, coverage: [], tags: [support_weapon], backpack: false, expendable: true, grade: {terminids: B, automatons: B, illuminate: B}}
-  - {name: "MS-11 Solo Silo", warbond: "Dust Devils", slot: stratagem, category: support, coverage: [at, st], tags: [heavy_pen], backpack: false, expendable: true, grade: {terminids: B, automatons: B, illuminate: B}}
+  - {name: "MS-11 Solo Silo", warbond: "Dust Devils", slot: stratagem, category: support, coverage: [at, st], tags: [heavy_pen, support_weapon], backpack: false, expendable: true, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "PLAS-45 Epoch", warbond: "Control Group", slot: stratagem, category: support, coverage: [at, st], tags: [energy, heavy_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "RL-77 Airburst Rocket Launcher", slot: stratagem, category: support, coverage: [ch], tags: [light_pen, support_weapon], backpack: true, grade: {terminids: B, automatons: B, illuminate: B}}
   - {name: "RS-422 Railgun", slot: stratagem, category: support, coverage: [at], tags: [energy, heavy_pen, support_weapon], backpack: false, grade: {terminids: B, automatons: B, illuminate: B}}

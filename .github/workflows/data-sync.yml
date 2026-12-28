@@ -200,7 +200,11 @@ jobs:
             done
             git push -q origin --delete "$BRANCH" || true
             # a push made with the workflow token starts no other workflow: start the deploy when the app's data changed
-            if ! git diff --quiet HEAD~1 HEAD -- app; then gh workflow run deploy.yml --ref main || echo "::warning::couldn't start the deploy; run it from the Actions tab"; fi
+            # (nor does a run started with it fire health's workflow_run, so start the health check too)
+            if ! git diff --quiet HEAD~1 HEAD -- app; then
+              gh workflow run deploy.yml --ref main || echo "::warning::couldn't start the deploy; run it from the Actions tab"
+              gh workflow run health.yml --ref main -f sha="$SHA" || echo "::warning::couldn't start the health check; run it from the Actions tab"
+            fi
             exit 0
           fi
           # pushes made with the workflow token don't trigger other workflows, so open the PR here

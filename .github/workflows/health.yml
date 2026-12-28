@@ -8,6 +8,11 @@ on:
     workflows: [deploy]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit the live app must be running (the data-sync automerge passes it)."
+        required: false
+        default: ""
   push:
     paths: [".github/workflows/health.yml"]
 
@@ -20,7 +25,7 @@ jobs:
     steps:
       - name: Wait for the new version of warmind.onrender.com
         env:
-          WANT: ${{ github.event.workflow_run.head_sha }}
+          WANT: ${{ github.event.workflow_run.head_sha || github.event.inputs.sha }}
         run: |
           B=https://warmind.onrender.com
           for i in $(seq 1 48); do
