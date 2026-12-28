@@ -31,12 +31,30 @@ tag vocabularies and the existing names to Claude **with web search**, asking fo
 additions to `items.yaml` (all six sections) and `missions.yaml` as JSON, each with
 source URLs. Every proposal is then checked in code: unknown tags, malformed
 grades, duplicates and anything without a source are rejected and listed in the PR,
-never written. Balance changes to existing gear are listed for a human, not applied.
-It clears `pending`, sets `processed_gid`, runs `validate_data.py`, pushes a
-`data-sync/<date>-run<N>` branch and opens a **draft PR** whose body lists what was
-added (with sources), what was rejected and why, and the review checklist. If
-Actions can't open PRs in this repo, it comments a one-click compare link on the
-data-sync issue instead. Nothing changes the live data without a human merge.
+never written. It clears `pending`, sets `processed_gid`, runs `validate_data.py` and
+pushes a `data-sync/<date>-run<N>` branch (earlier data-sync branches without a PR are
+deleted: the new draft replaces them).
+
+**Balance review** (`balance_review.py`, same run): the patch's balance changes to gear
+and missions we already have go through three steps. WARMIND (one Claude call, web
+search) proposes concrete edits or "no change" for each line; a second, independent
+Claude call (`WARMIND_REVIEW_MODEL`, default the drafting model) tries to refute each
+proposal and approves or rejects it; then code applies only what was approved AND
+names a real entry, matches the current value, stays in the closed vocabularies, moves
+a grade one step at most and cites a source. Editable: an item's `grade.<faction>`,
+`tags`, `coverage`; a mission's `difficulty_min` / `difficulty_max` / `factions` /
+`tags`. If the seed then fails `validate_data.py`, the edits are put back. The PR body
+/ commit message lists what was applied, what the reviewer rejected and why, and what
+the gate stopped. `WARMIND_BALANCE_REVIEW=0` turns it off; `tests/test_balance_review.py`
+runs it with canned replies.
+
+**Merging** (`sync/config.json`): with `"automerge": true`, a draft that passes
+`validate_data.py` and the offline wiki fact check is fast-forwarded onto `main`, the
+deploy is started, the branch is deleted and the patch issues are closed with a link
+to the commit. Otherwise (or when a check is red) it opens a **draft PR**; if Actions
+can't open PRs in this repo, it comments a one-click compare link on the data-sync
+issue. A scheduled run never drafts the same patches twice: while a drafted branch for
+them is waiting it only warns (**Run workflow** by hand drafts afresh).
 
 Needs the `ANTHROPIC_API_KEY` secret under *Settings → Secrets and variables →
 Actions* (the job log prints whether it's present). Run it on demand from the
@@ -62,6 +80,8 @@ their sources; the long-form research is `docs/loadout-research.md`.
 - `validate_data.py` — the consistency gate
 - `patch_watch.py` — the Steam patch-feed watcher
 - `draft_update.py` — drafts the sourced seed update for pending patches
+- `balance_review.py` — proposes, reviews and applies edits for a patch's balance changes
+- `config.json` — `automerge` switch for the daily draft
 - `verify_wiki.py` — wiki fact check (and `--catalog` to refresh `wiki_catalog.json`)
 - `import_wiki_items.py` — adds wiki items we don't have, with wiki facts
 - `state.json` — `pending` (gids awaiting a data update), `last_seen_*` (watcher), `processed_gid` (newest patch handled by a merged update)

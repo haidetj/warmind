@@ -25,6 +25,11 @@ operation modifiers, hazards and enemies come from helldivers.wiki.gg via
 `sync/verify_wiki.py` on GitHub Actions. The cloud environment ("Personal Goals")
 allows helldivers.wiki.gg, api.helldivers2.dev and api.live.prod.thehelldiversgame.com,
 so syncs and the live war can also be run and tested from a session.
+Patches: the daily `data-sync` workflow drafts new gear / missions (`sync/draft_update.py`), then
+`sync/balance_review.py` has WARMIND propose edits for the patch's balance changes and a second agent approve or
+reject each; code applies only approved, in-vocabulary, one-grade-step, sourced edits. With `sync/config.json`
+`automerge: true` and green checks the update goes to `main` and deploys by itself (around 14:00–20:00 UTC);
+otherwise it waits as a draft PR / compare link. Details: `sync/README.md`.
 
 ## Enemy intel, specialized enemies, galactic map
 - `python3 sync/verify_wiki.py --enemies` (weekly in data-verify, ~8 min) writes `app/warmind/data/enemies.json` from every

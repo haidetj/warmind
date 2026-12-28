@@ -1,0 +1,4 @@
+{
+  "automerge": true,
+  "_note": "automerge: when the daily data-sync draft passes validate_data.py and the wiki fact check, it is pushed to main and deployed without a PR. Set false to get a draft PR (or a compare link) to merge by hand."
+}
